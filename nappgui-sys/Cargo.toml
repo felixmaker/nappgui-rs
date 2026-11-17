@@ -1,7 +1,8 @@
 [package]
 name = "nappgui-sys"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
+rust-version = "1.88"
 authors = ["felixmaker"]
 description = "Rust raw bindings to NAppGUI"
 license = "Apache-2.0 OR MIT"

@@ -1,23 +1,33 @@
+use crate::draw_2d::Image;
+use crate::gui::event::{TableNode, TablebRectEvent};
 use std::rc::Rc;
 
 use crate::{
-    draw_2d::Font, gui::{
-        Callback, VoidCallback, define_object, event::{TableDataParams, TableDataResult, TablePositionEvent}, listener,
-    }, types::{Align, EventType},
+    draw_2d::Font,
+    gui::{
+        define_object,
+        event::{TableDataParams, TableDataResult, TablePositionEvent},
+        listener, Callback, VoidCallback,
+    },
+    types::{Align, EventType},
 };
 
 use nappgui_sys::{
-    tableview_OnData, tableview_OnHeaderClick, tableview_OnRowClick, tableview_OnSelect, tableview_add_column_text,
-    tableview_column_align, tableview_column_freeze, tableview_column_icon, tableview_column_limits,
-    tableview_column_resizable, tableview_column_width, tableview_create, tableview_del_column, tableview_deselect,
-    tableview_deselect_all, tableview_focus_row, tableview_font, tableview_get_focus_row, tableview_grid,
-    tableview_header_align, tableview_header_clickable, tableview_header_height, tableview_header_resizable,
-    tableview_header_title, tableview_header_visible, tableview_hkey_scroll, tableview_multisel, tableview_row_height,
-    tableview_scroll_visible, tableview_select, tableview_selected, tableview_size, tableview_update, S2Df,
+    tableview_OnData, tableview_OnHeaderClick, tableview_OnRowClick, tableview_OnSelect,
+    tableview_add_column_text, tableview_column_align, tableview_column_freeze,
+    tableview_column_icon, tableview_column_limits, tableview_column_resizable,
+    tableview_column_width, tableview_create, tableview_del_column, tableview_deselect,
+    tableview_deselect_all, tableview_focus_row, tableview_font, tableview_get_focus_row,
+    tableview_grid, tableview_header_align, tableview_header_clickable, tableview_header_height,
+    tableview_header_resizable, tableview_header_title, tableview_header_visible,
+    tableview_hkey_scroll, tableview_multisel, tableview_row_height, tableview_scroll_visible,
+    tableview_select, tableview_selected, tableview_size, tableview_update, S2Df,
 };
 
 #[derive(Default)]
 pub(crate) struct TableViewProps {
+    cell_text: std::cell::RefCell<Option<std::ffi::CString>>,
+    cell_icon: std::cell::RefCell<Option<Image>>,
     on_select: VoidCallback,
     on_row_click: VoidCallback,
     on_header_click: VoidCallback,
@@ -72,28 +82,111 @@ impl TableView {
         let listener = {
             use std::ffi::c_void;
             extern "C" fn shim(obj: *mut c_void, event: *mut nappgui_sys::Event) {
-                if let Some(Some(f)) =
-                    crate::gui::global_object(obj as _, |inner: &TableViewInner| inner.props.on_data.borrow().clone())
-                {
-                    let event = crate::core::event::Event::new(event);
-                    let params = match event.type_() {
-                        EventType::TableNRows => TableDataParams::TableNCols,
-                        EventType::TableCell => {
-                            TableDataParams::TableCell(unsafe { event.params::<TablePositionEvent>() })
-                        }
-                        _ => {
-                            return;
-                        }
-                    };
-                    if let Ok(r) =
-                        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(&(params as TableDataParams))))
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    if let Some(Some(f)) =
+                        crate::gui::global_object(obj as _, |inner: &TableViewInner| {
+                            inner.props.on_data.borrow().clone()
+                        })
                     {
-                        match r {
-                            TableDataResult::TableNCols(n) => unsafe { event.result(n) },
-                            TableDataResult::TableCell(table_cell_event) => unsafe { event.result(table_cell_event) },
+                        let event = crate::core::event::Event::new(event);
+                        let params = match event.type_() {
+                            EventType::TableNRows => TableDataParams::TableNCols,
+                            EventType::TableNChildren => {
+                                TableDataParams::TableNChildren(TableNode::new(unsafe {
+                                    nappgui_sys::event_params_imp(event.inner, c"void".as_ptr())
+                                }
+                                    as usize))
+                            }
+                            EventType::TableNodeInfo => {
+                                let p = unsafe {
+                                    &*(nappgui_sys::event_params_imp(
+                                        event.inner,
+                                        c"EvTbNode".as_ptr(),
+                                    )
+                                        as *const nappgui_sys::EvTbNode)
+                                };
+                                TableDataParams::TableNodeInfo {
+                                    parent: TableNode::new(p.parent as usize),
+                                    index: p.ichild,
+                                }
+                            }
+                            EventType::TableBegin => TableDataParams::TableBegin(unsafe {
+                                event.params::<TablebRectEvent>()
+                            }),
+                            EventType::TableEnd => TableDataParams::TableEnd,
+                            EventType::TableCell => TableDataParams::TableCell(unsafe {
+                                event.params::<TablePositionEvent>()
+                            }),
+                            _ => {
+                                return;
+                            }
+                        };
+                        if let Ok(r) =
+                            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(&params)))
+                        {
+                            match r {
+                                TableDataResult::TableNCols(n)
+                                    if matches!(params, TableDataParams::TableNCols) =>
+                                unsafe { event.result(n) },
+                                TableDataResult::TableNChildren(n)
+                                    if matches!(params, TableDataParams::TableNChildren(_)) =>
+                                unsafe { event.result(n) },
+                                TableDataResult::TableNodeInfo(info)
+                                    if matches!(params, TableDataParams::TableNodeInfo { .. }) =>
+                                unsafe {
+                                    *(nappgui_sys::event_result_imp(
+                                        event.inner,
+                                        c"EvTbNodeInfo".as_ptr(),
+                                    )
+                                        as *mut nappgui_sys::EvTbNodeInfo) =
+                                        nappgui_sys::EvTbNodeInfo {
+                                            node: info.node.id() as *mut c_void,
+                                            children: info.has_children as _,
+                                            expanded: info.expanded as _,
+                                        };
+                                },
+                                TableDataResult::TableCell(cell)
+                                    if matches!(params, TableDataParams::TableCell(_)) =>
+                                {
+                                    // Keep returned C pointers alive until the next cell request.
+                                    let text = std::ffi::CString::new(cell.text).unwrap();
+                                    crate::gui::global_object(
+                                        obj as _,
+                                        |inner: &TableViewInner| {
+                                            *inner.props.cell_text.borrow_mut() = Some(text);
+                                            *inner.props.cell_icon.borrow_mut() = Some(cell.icon);
+                                            let raw = nappgui_sys::EvTbCell {
+                                                text: inner
+                                                    .props
+                                                    .cell_text
+                                                    .borrow()
+                                                    .as_ref()
+                                                    .unwrap()
+                                                    .as_ptr(),
+                                                align: cell.align as _,
+                                                icon: inner
+                                                    .props
+                                                    .cell_icon
+                                                    .borrow()
+                                                    .as_ref()
+                                                    .unwrap()
+                                                    .as_ptr(),
+                                            };
+                                            unsafe {
+                                                *(nappgui_sys::event_result_imp(
+                                                    event.inner,
+                                                    c"EvTbCell".as_ptr(),
+                                                )
+                                                    as *mut nappgui_sys::EvTbCell) = raw;
+                                            }
+                                        },
+                                    );
+                                }
+                                _ => {}
+                            }
                         }
                     }
-                }
+                }));
             }
             let listener = unsafe { nappgui_sys::listener_imp(self.0 as _, Some(shim)) };
             listener
@@ -279,5 +372,34 @@ impl TableView {
     /// Show or hide scroll bars.
     pub fn set_scroll_visible(&self, hscroll: bool, vscroll: bool) {
         unsafe { tableview_scroll_visible(self.as_ptr(), hscroll as _, vscroll as _) }
+    }
+}
+
+impl TableView {
+    /// Enable tree rendering in a column, or disable it with None (tableview_tree).
+    pub fn set_tree_column(&self, column: Option<u32>) {
+        if let Some(i) = column {
+            assert!(i < self.column_count());
+        }
+        unsafe { nappgui_sys::tableview_tree(self.as_ptr(), column.unwrap_or(u32::MAX)) }
+    }
+    /// Number of columns (tableview_column_count).
+    pub fn column_count(&self) -> u32 {
+        unsafe { nappgui_sys::tableview_column_count(self.as_ptr()) }
+    }
+    /// Find the visible row of a node (tableview_node_row).
+    pub fn node_row(&self, node: TableNode) -> Option<u32> {
+        let row = unsafe {
+            nappgui_sys::tableview_node_row(self.as_ptr(), node.id() as *mut std::ffi::c_void)
+        };
+        (row != u32::MAX).then_some(row)
+    }
+    /// Get the node identity of a visible row (tableview_row_node).
+    ///
+    /// # Safety
+    /// In tree mode row must be smaller than the current visible row count.
+    /// The count can change on expansion, collapse or update.
+    pub unsafe fn row_node(&self, row: u32) -> Option<TableNode> {
+        TableNode::new(unsafe { nappgui_sys::tableview_row_node(self.as_ptr(), row) } as usize)
     }
 }

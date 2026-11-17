@@ -36,21 +36,32 @@ macro_rules! define_object {
         #[doc = concat!("The ", stringify!($type), " object.")]
         #[repr(transparent)]
         #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-        pub struct $type(pub(crate) crate::gui::GUID);
+        pub struct $type(
+            pub(crate) crate::gui::GUID,
+            pub(crate) std::marker::PhantomData<std::rc::Rc<()>>,
+        );
 
         impl $type {
             pub(crate) fn from_raw(ptr: *mut nappgui_sys::$nappgui_type) -> Self {
                 assert!(
                     !ptr.is_null(),
-                    concat!("Try to wrap a null pointer to ", stringify!($type), " object.")
+                    concat!(
+                        "Try to wrap a null pointer to ",
+                        stringify!($type),
+                        " object."
+                    )
                 );
+                let id = ptr as usize;
+                if crate::gui::global_object::<$inner_type, _, _>(id, |_| ()).is_some() {
+                    return Self(id, std::marker::PhantomData);
+                }
                 let inner = crate::gui::ObjectInner {
                     ptr: std::cell::Cell::new(ptr),
                     props: $props::default(),
                 };
                 let id = ptr as _;
                 let id = crate::gui::global_object_insert(id, inner);
-                Self(id)
+                Self(id, std::marker::PhantomData)
             }
 
             pub(crate) fn inner<F, R>(&self, f: F) -> Option<R>

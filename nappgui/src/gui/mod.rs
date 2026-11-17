@@ -2,6 +2,7 @@ mod button;
 mod combo;
 mod control;
 mod edit;
+mod globals;
 mod imageview;
 mod label;
 mod layout;
@@ -16,6 +17,7 @@ mod progress;
 mod slider;
 mod splitview;
 mod tableview;
+mod tabs;
 mod textview;
 mod updown;
 mod view;
@@ -30,9 +32,10 @@ use crate::{
     types::GuiTab,
 };
 pub use {
-    button::*, combo::*, control::*, edit::*, imageview::*, label::*, layout::*, line::*, listbox::*, menu::*,
-    menuitem::*, object::*, panel::*, popup::*, progress::*, slider::*, splitview::*, tableview::*, textview::*,
-    updown::*, view::*, webview::*, window::*,
+    button::*, combo::*, control::*, edit::*, globals::*, imageview::*, label::*, layout::*,
+    line::*, listbox::*, menu::*, menuitem::*, object::*, panel::*, popup::*, progress::*,
+    slider::*, splitview::*, tableview::*, tabs::*, textview::*, updown::*, view::*, webview::*,
+    window::*,
 };
 
 /// Get image from resource
@@ -62,7 +65,8 @@ pub fn gui_file(rid: &str) -> (&[u8], usize) {
 }
 
 /// Nappgui resource handler.
-pub type NappguiResourceHandler = unsafe extern "C" fn(locale: *const std::ffi::c_char) -> *mut nappgui_sys::ResPack;
+pub type NappguiResourceHandler =
+    unsafe extern "C" fn(locale: *const std::ffi::c_char) -> *mut nappgui_sys::ResPack;
 
 /// Register a resource package.
 pub fn gui_respack(handler: NappguiResourceHandler) {

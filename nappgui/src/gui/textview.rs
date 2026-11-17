@@ -12,11 +12,12 @@ use crate::{
 };
 
 use nappgui_sys::{
-    textview_OnFilter, textview_OnFocus, textview_afspace, textview_apply_all, textview_apply_select, textview_bfspace,
-    textview_bgcolor, textview_clear, textview_color, textview_copy, textview_cpos_writef, textview_create,
-    textview_cut, textview_del_select, textview_editable, textview_family, textview_fsize, textview_fstyle,
-    textview_get_text, textview_halign, textview_lspacing, textview_paste, textview_rtf, textview_scroll_caret,
-    textview_scroll_visible, textview_select, textview_show_select, textview_size, textview_units, textview_wrap,
+    textview_OnFilter, textview_OnFocus, textview_afspace, textview_apply_all,
+    textview_apply_select, textview_bfspace, textview_bgcolor, textview_clear, textview_color,
+    textview_copy, textview_cpos_writef, textview_create, textview_cut, textview_del_select,
+    textview_editable, textview_family, textview_fsize, textview_fstyle, textview_get_text,
+    textview_halign, textview_lspacing, textview_paste, textview_rtf, textview_scroll_caret,
+    textview_scroll_visible, textview_select, textview_show_select, textview_size, textview_wrap,
     textview_writef, S2Df,
 };
 
@@ -40,7 +41,8 @@ impl TextView {
         F: Fn(&TextEvent) -> TextFilterEvent + 'static,
     {
         self.inner(|inner| *inner.props.on_filter.borrow_mut() = Some(Rc::new(handler)));
-        let listener = listener!(self.as_ptr(), TextViewInner, on_filter(TextEvent)->TextFilterEvent);
+        let listener =
+            listener!(self.as_ptr(), TextViewInner, on_filter(TextEvent)->TextFilterEvent);
         unsafe { textview_OnFilter(self.as_ptr(), listener) }
     }
 
@@ -86,11 +88,6 @@ impl TextView {
         unsafe {
             textview_rtf(self.as_ptr(), text.inner);
         }
-    }
-
-    /// Sets the text units.
-    pub fn set_units(&self, units: u32) {
-        unsafe { textview_units(self.as_ptr(), units) }
     }
 
     /// Sets the font family of the text ("Arial", "Times New Roman", "Helvetica", etc).
@@ -261,5 +258,22 @@ impl TextView {
         unsafe {
             textview_wrap(self.as_ptr(), wrap as _);
         }
+    }
+}
+
+impl TextView {
+    /// Set paragraph background color (textview_pgcolor).
+    pub fn set_paragraph_color(&self, color: Color) {
+        unsafe { nappgui_sys::textview_pgcolor(self.as_ptr(), color.inner) }
+    }
+    /// Append Rust-formatted text using textview_printf and a fixed C format.
+    pub fn printf(&self, args: std::fmt::Arguments<'_>) -> u32 {
+        let text = std::ffi::CString::new(args.to_string()).unwrap();
+        unsafe { nappgui_sys::textview_printf(self.as_ptr(), c"%s".as_ptr(), text.as_ptr()) }
+    }
+    /// Insert Rust-formatted text using textview_cpos_printf and a fixed C format.
+    pub fn current_position_printf(&self, args: std::fmt::Arguments<'_>) -> u32 {
+        let text = std::ffi::CString::new(args.to_string()).unwrap();
+        unsafe { nappgui_sys::textview_cpos_printf(self.as_ptr(), c"%s".as_ptr(), text.as_ptr()) }
     }
 }

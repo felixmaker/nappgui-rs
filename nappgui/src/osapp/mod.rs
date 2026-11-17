@@ -29,7 +29,7 @@ where
         }));
 
         match app {
-            Ok(app) => Box::into_raw(Box::new(app)) as *mut c_void,
+            Ok(app) => app,
             Err(_) => {
                 std::process::exit(1) // Quit the application if create fails.
             }
@@ -51,11 +51,11 @@ where
             GLOBAL_OBJECTS.with_borrow(|objs| {
                 for (_, obj) in objs {
                     if let Some(window) = obj.downcast_ref::<WindowInner>() {
-                        let window = Window(window.ptr.get() as _);
+                        let window = Window(window.ptr.get() as _, std::marker::PhantomData);
                         window.destroy();
                     }
                     if let Some(menu) = obj.downcast_ref::<MenuInner>() {
-                        let menu = Menu(menu.ptr.get() as _);
+                        let menu = Menu(menu.ptr.get() as _, std::marker::PhantomData);
                         menu.destroy();
                     }
                 }

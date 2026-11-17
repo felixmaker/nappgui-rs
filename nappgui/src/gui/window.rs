@@ -1,11 +1,13 @@
 use nappgui_sys::{
-    comwin_color, comwin_open_file, comwin_save_file, comwin_select_dir, listener_imp, osapp_menubar, window_OnClose,
-    window_OnMoved, window_OnResize, window_clear_hotkeys, window_client_size, window_client_to_screen,
-    window_control_frame, window_create, window_cursor, window_cycle_tabstop, window_defbutton, window_destroy,
-    window_focus, window_focus_info, window_get_client_size, window_get_focus, window_get_maximize,
-    window_get_minimize, window_get_origin, window_get_size, window_get_visible, window_hide, window_hotkey,
-    window_maximize, window_minimize, window_modal, window_next_tabstop, window_origin, window_overlay, window_panel,
-    window_previous_tabstop, window_show, window_stop_modal, window_title, window_update, S2Df, V2Df,
+    comwin_color, comwin_open_file, comwin_save_file, comwin_select_dir, listener_imp,
+    osapp_menubar, window_OnClose, window_OnMoved, window_OnResize, window_clear_hotkeys,
+    window_client_size, window_client_to_screen, window_control_frame, window_create,
+    window_cursor, window_cycle_tabstop, window_defbutton, window_destroy, window_focus,
+    window_focus_info, window_get_client_size, window_get_focus, window_get_maximize,
+    window_get_minimize, window_get_origin, window_get_size, window_get_visible, window_hide,
+    window_hotkey, window_maximize, window_minimize, window_modal, window_next_tabstop,
+    window_origin, window_overlay, window_panel, window_previous_tabstop, window_show,
+    window_stop_modal, window_title, window_update, S2Df, V2Df,
 };
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -14,7 +16,9 @@ use std::rc::Rc;
 
 use crate::draw_2d::{Color, Image, Point2D, Rect2D, Size2D};
 use crate::gui::event::{PositionEvent, SizeEvent, WindowCloseEvent};
-use crate::gui::{define_object, listener, AsObject, Button, Callback, Control, FocusInfo, Menu, Panel};
+use crate::gui::{
+    define_object, listener, AsObject, Button, Callback, Control, FocusInfo, Menu, Panel,
+};
 use crate::types::{Align, GuiCursor, GuiFocus, GuiTab, KeyCode, ModifierKey, WindowFlags};
 
 struct HotkeyContext {
@@ -74,7 +78,7 @@ impl Window {
         F: Fn(&WindowCloseEvent) -> bool + 'static,
     {
         self.inner(|inner| *inner.props.on_close.borrow_mut() = Some(Rc::new(handler)));
-        let listener = listener!(self.as_ptr(), WindowInner, on_close(WindowCloseEvent));
+        let listener = listener!(self.as_ptr(), WindowInner, on_close(WindowCloseEvent) -> bool);
         unsafe { window_OnClose(self.as_ptr(), listener) }
     }
 
@@ -114,7 +118,9 @@ impl Window {
         assert!(panel.layout(0).is_some(), "Panel has no layout in it.");
 
         // Check if the same panel has already been set.
-        if Some(Some(panel.as_ptr())) == self.inner(|x| x.props.panel.borrow().as_ref().map(|x| x.as_ptr())) {
+        if Some(Some(panel.as_ptr()))
+            == self.inner(|x| x.props.panel.borrow().as_ref().map(|x| x.as_ptr()))
+        {
             return;
         }
 
@@ -147,7 +153,13 @@ impl Window {
     /// Launch an overlay window.
     pub fn overlay(&self, parent: Self) {
         unsafe {
-            window_overlay(self.as_ptr(), parent.as_ptr());
+            window_overlay(
+                self.as_ptr(),
+                parent.as_ptr(),
+                nappgui_sys::window_get_origin(parent.as_ptr()),
+                Align::Left as _,
+                Align::Left as _,
+            );
         }
     }
 
@@ -174,7 +186,13 @@ impl Window {
         let key = key.into();
         let modifiers = modifiers.bits();
         let id = (key, modifiers);
-        self.inner(|inner| inner.props.on_hotkey.borrow_mut().insert(id, Rc::new(handler)));
+        self.inner(|inner| {
+            inner
+                .props
+                .on_hotkey
+                .borrow_mut()
+                .insert(id, Rc::new(handler))
+        });
 
         extern "C" fn shim(obj: *mut std::ffi::c_void, _event: *mut nappgui_sys::Event) {
             let context = unsafe { &*(obj as *mut HotkeyContext) };
@@ -414,7 +432,10 @@ impl Window {
         start_dir: &str,
         filename: &str,
     ) -> Option<String> {
-        let types: Box<[CString]> = file_types.iter().map(|x| CString::new(*x).unwrap()).collect();
+        let types: Box<[CString]> = file_types
+            .iter()
+            .map(|x| CString::new(*x).unwrap())
+            .collect();
         let mut types: Box<[*const std::ffi::c_char]> = types.iter().map(|x| x.as_ptr()).collect();
         let caption = CString::new(caption).unwrap();
         let start_dir = CString::new(start_dir).unwrap();
@@ -444,7 +465,10 @@ impl Window {
         start_dir: &str,
         filename: &str,
     ) -> Option<String> {
-        let types: Box<[CString]> = file_types.iter().map(|x| CString::new(*x).unwrap()).collect();
+        let types: Box<[CString]> = file_types
+            .iter()
+            .map(|x| CString::new(*x).unwrap())
+            .collect();
         let mut types: Box<[*const std::ffi::c_char]> = types.iter().map(|x| x.as_ptr()).collect();
         let caption = CString::new(caption).unwrap();
         let start_dir = CString::new(start_dir).unwrap();
@@ -481,12 +505,15 @@ impl Window {
     ) where
         F: FnOnce(&Color) + 'static,
     {
-        let on_change: *mut Box<dyn FnOnce(&Color) + 'static> = Box::into_raw(Box::new(Box::new(on_change)));
+        let on_change: *mut Box<dyn FnOnce(&Color) + 'static> =
+            Box::into_raw(Box::new(Box::new(on_change)));
 
         extern "C" fn shim(obj: *mut std::ffi::c_void, event: *mut nappgui_sys::Event) {
             let on_change = unsafe { Box::from_raw(obj as *mut Box<dyn FnOnce(&Color) + 'static>) };
-            let color =
-                unsafe { *(nappgui_sys::event_params_imp(event, c"color_t".as_ptr()) as *const nappgui_sys::color_t) };
+            let color = unsafe {
+                *(nappgui_sys::event_params_imp(event, c"color_t".as_ptr())
+                    as *const nappgui_sys::color_t)
+            };
             let color = Color::new(color);
             let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| on_change(&color)));
         }
@@ -508,6 +535,24 @@ impl Window {
                 colors.len() as _,
                 listener,
             );
+        }
+    }
+}
+
+impl Window {
+    /// Open an overlay at an explicit screen position and anchor (NAppGUI 1.7).
+    pub fn overlay_at(&self, parent: Self, origin: Point2D, horizontal: Align, vertical: Align) {
+        unsafe {
+            window_overlay(
+                self.as_ptr(),
+                parent.as_ptr(),
+                V2Df {
+                    x: origin.x,
+                    y: origin.y,
+                },
+                horizontal as _,
+                vertical as _,
+            )
         }
     }
 }

@@ -1,12 +1,13 @@
 use std::{cell::RefCell, ffi::CString};
 
 use nappgui_sys::{
-    cell_dbind_imp, cell_empty, cell_enabled, cell_padding4, cell_visible, dbind_create_imp, dbind_destroy_imp,
-    layout_bgcolor, layout_cell, layout_control, layout_create, layout_dbind_imp, layout_dbind_obj_imp, layout_group,
-    layout_halign, layout_hexpandn, layout_hmargin, layout_hsize, layout_insert_col, layout_insert_row, layout_margin4,
-    layout_ncols, layout_nrows, layout_panel_replace, layout_remove_col, layout_remove_row, layout_show_col,
-    layout_show_row, layout_skcolor, layout_taborder, layout_tabstop, layout_update, layout_valign, layout_vexpandn,
-    layout_vmargin, layout_vsize,
+    cell_dbind_imp, cell_empty, cell_enabled, cell_padding4, cell_visible, dbind_create_imp,
+    dbind_destroy_imp, layout_bgcolor, layout_cell, layout_control, layout_create,
+    layout_dbind_imp, layout_dbind_obj_imp, layout_group, layout_halign, layout_hexpandn,
+    layout_hmargin, layout_hsize, layout_insert_col, layout_insert_row, layout_margin4,
+    layout_ncols, layout_nrows, layout_panel_replace, layout_remove_col, layout_remove_row,
+    layout_show_col, layout_show_row, layout_skcolor, layout_taborder, layout_tabstop,
+    layout_update, layout_valign, layout_vexpandn, layout_vmargin, layout_vsize,
 };
 
 use crate::{
@@ -19,6 +20,7 @@ use super::*;
 
 #[derive(Default)]
 pub(crate) struct LayoutProps {
+    on_binding_change: Callback<crate::core::Event, bool>,
     object_type: RefCell<Option<CString>>,
     object: RefCell<Option<*mut ()>>,
 }
@@ -231,7 +233,14 @@ impl Layout {
             assert!(*col < self.ncols());
         }
 
-        unsafe { layout_hexpandn(self.as_ptr(), cols.len() as _, cols.as_ptr(), weights.as_ptr()) };
+        unsafe {
+            layout_hexpandn(
+                self.as_ptr(),
+                cols.len() as _,
+                cols.as_ptr(),
+                weights.as_ptr(),
+            )
+        };
     }
 
     /// Set the row that will expand vertically.
@@ -247,7 +256,14 @@ impl Layout {
             assert!(*row < self.nrows());
         }
 
-        unsafe { layout_vexpandn(self.as_ptr(), rows.len() as _, rows.as_ptr(), weights.as_ptr()) };
+        unsafe {
+            layout_vexpandn(
+                self.as_ptr(),
+                rows.len() as _,
+                rows.as_ptr(),
+                weights.as_ptr(),
+            )
+        };
     }
 
     /// Sets the horizontal alignment of a cell. It will take effect when the column is
@@ -329,7 +345,12 @@ impl Layout {
         let ty = CString::new(ty).unwrap();
         self.inner(|inner| {
             dbind_struct(&ty, |obj| unsafe {
-                layout_dbind_imp(inner.ptr.get(), std::ptr::null_mut(), obj.ty.as_ptr(), obj.size);
+                layout_dbind_imp(
+                    inner.ptr.get(),
+                    binding_listener(self.0),
+                    obj.ty.as_ptr(),
+                    obj.size,
+                );
             });
             let object = unsafe { dbind_create_imp(ty.as_ptr()) };
             unsafe { layout_dbind_obj_imp(inner.ptr.get(), object as _, ty.as_ptr()) };
@@ -350,7 +371,7 @@ impl Layout {
                             cell_dbind_imp(
                                 cell,
                                 dbind.ty.as_ptr(),
-                                field.size,
+                                dbind.size,
                                 field.name.as_ptr(),
                                 field.ty.as_ptr(),
                                 field.offset,
@@ -427,3 +448,120 @@ impl_layout!(TextView, layout_textview);
 impl_layout!(UpDown, layout_updown);
 impl_layout!(View, layout_view);
 impl_layout!(WebView, layout_webview);
+
+impl_layout!(Tabs, layout_tabs);
+impl_layout!(Line, layout_line);
+
+impl Layout {
+    /// Get tabs from a cell (layout_get_tabs).
+    pub fn tabs(&self, col: u32, row: u32) -> Option<Tabs> {
+        assert!(col < self.ncols() && row < self.nrows());
+        let p = unsafe { nappgui_sys::layout_get_tabs(self.as_ptr(), col, row) };
+        if p.is_null() {
+            None
+        } else {
+            Some(Tabs::from_raw(p))
+        }
+    }
+    /// Get tabs through the Cell interface (cell_tabs).
+    pub fn cell_tabs(&self, col: u32, row: u32) -> Option<Tabs> {
+        assert!(col < self.ncols() && row < self.nrows());
+        let p =
+            unsafe { nappgui_sys::cell_tabs(nappgui_sys::layout_cell(self.as_ptr(), col, row)) };
+        if p.is_null() {
+            None
+        } else {
+            Some(Tabs::from_raw(p))
+        }
+    }
+    /// Get a nested layout (layout_get_layout).
+    pub fn sublayout(&self, col: u32, row: u32) -> Option<Layout> {
+        assert!(col < self.ncols() && row < self.nrows());
+        let p = unsafe { nappgui_sys::layout_get_layout(self.as_ptr(), col, row) };
+        if p.is_null() {
+            None
+        } else {
+            Some(Layout::from_raw(p))
+        }
+    }
+    /// Obtain the bound C object (layout_dbind_get_obj).
+    ///
+    /// # Safety
+    /// The registered C type must match T; the pointer remains owned by the layout.
+    /// Do not dereference after rebinding or destruction, or alias mutable accesses.
+    pub unsafe fn dbind_object<T>(&self, ty: &std::ffi::CStr) -> *mut T {
+        unsafe { nappgui_sys::layout_dbind_get_obj_imp(self.as_ptr(), ty.as_ptr()) as *mut T }
+    }
+    /// Refresh controls bound to a registered field (layout_dbind_update).
+    pub fn dbind_update(&self, field: &str) {
+        let field = CString::new(field).unwrap();
+        self.inner(|inner| {
+            let ty = inner
+                .props
+                .object_type
+                .borrow()
+                .clone()
+                .expect("layout is not bound");
+            dbind_struct(&ty, |dbind| {
+                let fields = dbind.fields.borrow();
+                let f = fields.get(&field).expect("unknown binding field");
+                unsafe {
+                    nappgui_sys::layout_dbind_update_imp(
+                        self.as_ptr(),
+                        ty.as_ptr(),
+                        dbind.size,
+                        f.name.as_ptr(),
+                        f.ty.as_ptr(),
+                        f.offset,
+                        f.size,
+                    )
+                }
+            })
+            .expect("unregistered binding type");
+        });
+    }
+}
+
+fn binding_listener(id: usize) -> *mut nappgui_sys::Listener {
+    extern "C" fn shim(obj: *mut std::ffi::c_void, e: *mut nappgui_sys::Event) {
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let f = crate::gui::global_object(obj as usize, |inner: &LayoutInner| {
+                inner.props.on_binding_change.borrow().clone()
+            });
+            if let Some(Some(f)) = f {
+                let event = crate::core::Event::new(e);
+                let result = f(&event);
+                unsafe {
+                    event.result(result);
+                }
+            }
+        }));
+    }
+    let installed = crate::gui::global_object(id, |inner: &LayoutInner| {
+        inner.props.on_binding_change.borrow().is_some()
+    })
+    .unwrap_or(false);
+    if installed {
+        unsafe { nappgui_sys::listener_imp(id as *mut _, Some(shim)) }
+    } else {
+        std::ptr::null_mut()
+    }
+}
+impl Layout {
+    /// Bind a registered type and receive EvBind events. Return false to reject changes.
+    /// The handler may inspect fields through Event::binding_modified.
+    pub fn dbind_with_handler<F: Fn(&crate::core::Event) -> bool + 'static>(
+        &self,
+        ty: &str,
+        handler: F,
+    ) {
+        self.inner(|inner| {
+            assert!(
+                inner.props.object_type.borrow().is_none(),
+                "layout is already bound"
+            );
+            *inner.props.on_binding_change.borrow_mut() = Some(std::rc::Rc::new(handler));
+        });
+        self.dbind(ty);
+    }
+}

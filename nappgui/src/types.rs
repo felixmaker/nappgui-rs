@@ -549,9 +549,5 @@ bitflags! {
         const Subscript = nappgui_sys::_fstyle_t_ekFSUBSCRIPT as u32;
         /// Superscript.
         const Superscript = nappgui_sys::_fstyle_t_ekFSUPSCRIPT as u32;
-        /// Font sizes will be indicated in pixels.
-        const Points = nappgui_sys::_fstyle_t_ekFPOINTS as u32;
-        /// Font sizes will refer to cell height and not character height.
-        const Cell = nappgui_sys::_fstyle_t_ekFCELL as u32;
     }
 }

@@ -25,7 +25,8 @@ impl Event {
     where
         T: NappGUIEventParams,
     {
-        let params = unsafe { nappgui_sys::event_params_imp(self.inner, T::TYPE.as_ptr()) as *mut T::CType };
+        let params =
+            unsafe { nappgui_sys::event_params_imp(self.inner, T::TYPE.as_ptr()) as *mut T::CType };
         let params = unsafe { &*params };
         T::from(params)
     }
@@ -40,7 +41,8 @@ impl Event {
     where
         T: NappGUIEventResult,
     {
-        let result = unsafe { nappgui_sys::event_result_imp(self.inner, T::TYPE.as_ptr()) } as *mut T::CType;
+        let result =
+            unsafe { nappgui_sys::event_result_imp(self.inner, T::TYPE.as_ptr()) } as *mut T::CType;
         let value = value.to();
         *result = value;
     }
@@ -68,4 +70,37 @@ pub trait NappGUIEventResult {
 
     /// Convert to the cross type.
     fn to(&self) -> Self::CType;
+}
+
+impl Event {
+    /// Get the main object of a binding notification (evbind_object).
+    ///
+    /// # Safety
+    /// This event must contain EvBind and ty must match its main object type.
+    /// The returned pointer is borrowed for the native object's lifetime.
+    pub unsafe fn binding_object<T>(&self, ty: &CStr) -> *mut T {
+        unsafe { nappgui_sys::evbind_object_imp(self.inner, ty.as_ptr()) as *mut T }
+    }
+    /// Test whether a registered field was modified (evbind_modify).
+    ///
+    /// # Safety
+    /// This event must contain EvBind; ty must describe its bound object.
+    pub unsafe fn binding_modified(&self, ty: &CStr, field: &CStr) -> bool {
+        crate::core::dbind::dbind_struct(ty, |dbind| {
+            let fields = dbind.fields.borrow();
+            let f = fields.get(field).expect("unknown binding field");
+            unsafe {
+                nappgui_sys::evbind_modify_imp(
+                    self.inner,
+                    ty.as_ptr(),
+                    dbind.size,
+                    f.name.as_ptr(),
+                    f.ty.as_ptr(),
+                    f.offset,
+                    f.size,
+                ) != 0
+            }
+        })
+        .expect("unregistered binding type")
+    }
 }

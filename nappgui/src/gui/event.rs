@@ -1,8 +1,8 @@
 use std::ffi::{CStr, CString};
 
 use nappgui_sys::{
-    EvButton, EvDraw, EvKey, EvMenu, EvMouse, EvPos, EvScroll, EvSize, EvSlider, EvTbCell, EvTbPos, EvTbRect, EvTbRow,
-    EvTbSel, EvText, EvTextFilter, EvWheel, EvWinClose,
+    EvButton, EvDraw, EvKey, EvMenu, EvMouse, EvPos, EvScroll, EvSize, EvSlider, EvTbCell, EvTbPos,
+    EvTbRect, EvTbRow, EvTbSel, EvText, EvTextFilter, EvWheel, EvWinClose,
 };
 
 use crate::{
@@ -29,7 +29,9 @@ impl NappGUIEventParams for ButtonEvent {
         ButtonEvent {
             index: event.index as _,
             state: GuiState::try_from(event.state).unwrap(),
-            text: unsafe { CStr::from_ptr(event.text) }.to_string_lossy().into_owned(),
+            text: unsafe { CStr::from_ptr(event.text) }
+                .to_string_lossy()
+                .into_owned(),
         }
     }
 }
@@ -73,7 +75,9 @@ impl NappGUIEventParams for TextEvent {
 
     fn from(event: &Self::CType) -> TextEvent {
         TextEvent {
-            text: unsafe { CStr::from_ptr(event.text) }.to_string_lossy().into_owned(),
+            text: unsafe { CStr::from_ptr(event.text) }
+                .to_string_lossy()
+                .into_owned(),
             current_position: event.cpos as _,
             length: event.len,
         }
@@ -209,7 +213,10 @@ impl NappGUIEventParams for PositionEvent {
     const TYPE: &'static CStr = c"EvPos";
 
     fn from(event: &Self::CType) -> PositionEvent {
-        PositionEvent { x: event.x, y: event.y }
+        PositionEvent {
+            x: event.x,
+            y: event.y,
+        }
     }
 }
 
@@ -244,7 +251,9 @@ impl NappGUIEventParams for WindowCloseEvent {
     const TYPE: &'static CStr = c"EvWinClose";
 
     fn from(event: &Self::CType) -> WindowCloseEvent {
-        WindowCloseEvent { origin: event.origin }
+        WindowCloseEvent {
+            origin: event.origin,
+        }
     }
 }
 
@@ -296,6 +305,8 @@ impl NappGUIEventParams for ScrollEvent {
 
 /// Location of a cell in a table.
 pub struct TablePositionEvent {
+    /// Opaque tree node identity, absent for flat tables.
+    pub node: Option<TableNode>,
     /// X coordinate.
     pub x: f32,
     /// Y coordinate.
@@ -308,6 +319,7 @@ impl NappGUIEventParams for TablePositionEvent {
 
     fn from(event: &Self::CType) -> TablePositionEvent {
         TablePositionEvent {
+            node: TableNode::new(event.node as usize),
             x: event.col as f32,
             y: event.row as f32,
         }
@@ -467,7 +479,11 @@ impl NappGUIEventResult for TextFilterEvent {
             let count = if text.len() <= N { text.len() } else { length };
 
             unsafe {
-                std::ptr::copy_nonoverlapping(text.as_ptr() as *const c_char, result.as_mut_ptr(), count);
+                std::ptr::copy_nonoverlapping(
+                    text.as_ptr() as *const c_char,
+                    result.as_mut_ptr(),
+                    count,
+                );
             }
 
             result
@@ -513,6 +529,20 @@ impl NappGUIEventResult for u32 {
 
 /// The params of table on_data handler.
 pub enum TableDataParams {
+    /// Number of children of a node, or roots when None.
+    TableNChildren(Option<TableNode>),
+    /// Information about a child of a parent (None for roots).
+    TableNodeInfo {
+        /// Parent identity, or None for a root node.
+        parent: Option<TableNode>,
+        /// Zero-based child index within the parent.
+        index: u32,
+    },
+    /// Beginning of a visible batch of cells.
+    TableBegin(TablebRectEvent),
+    /// End of the batch.
+    TableEnd,
+
     /// Column index.
     TableNCols,
     /// Row index.
@@ -521,8 +551,38 @@ pub enum TableDataParams {
 
 /// The result of table on_data handler.
 pub enum TableDataResult {
+    /// Child count for TableNChildren.
+    TableNChildren(u32),
+    /// Information for TableNodeInfo.
+    TableNodeInfo(TableNodeInfo),
+    /// Notification consumed; no result expected.
+    None,
+
     /// The text of the cell.
     TableNCols(u32),
     /// The align of the cell.
     TableCell(TableCellEvent),
+}
+
+/// Opaque application-defined tree-node identity. The SDK compares it without dereferencing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct TableNode(std::num::NonZeroUsize);
+impl TableNode {
+    /// Create a nonzero node identity. Zero represents the implicit root.
+    pub fn new(id: usize) -> Option<Self> {
+        std::num::NonZeroUsize::new(id).map(Self)
+    }
+    /// Get the opaque identity.
+    pub fn id(self) -> usize {
+        self.0.get()
+    }
+}
+/// Information returned for one table tree node.
+pub struct TableNodeInfo {
+    /// Stable, unique application-defined identity.
+    pub node: TableNode,
+    /// Whether this node has children.
+    pub has_children: bool,
+    /// Whether this node starts expanded.
+    pub expanded: bool,
 }

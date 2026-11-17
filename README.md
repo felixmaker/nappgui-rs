@@ -60,3 +60,11 @@ fn main() {
  - CMake: for building the NAppGui static library
  - Windows SDK: only needed when using MSVC
  - Rust MSRV: 1.88.0
+
+## NAppGUI 1.7
+
+Version 0.4.0 pins NAppGUI 1.7.0.7270 (upstream development snapshot) and adds
+Tabs, tree tables, theme services, binding inspection, native user data and
+formatted text.
+See [the migration guide](docs/migration-0.4.md) for ownership,
+unsafe entry points, upstream API removals and verification commands.

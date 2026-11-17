@@ -1,19 +1,23 @@
 use std::{ffi::CString, rc::Rc};
 
 use nappgui_sys::{
-    view_OnAcceptFocus, view_OnClick, view_OnDown, view_OnDrag, view_OnDraw, view_OnEnter, view_OnExit, view_OnFocus,
-    view_OnKeyDown, view_OnKeyUp, view_OnMove, view_OnOverlay, view_OnResignFocus, view_OnScroll, view_OnSize,
-    view_OnUp, view_OnWheel, view_allow_tab, view_content_size, view_create, view_custom, view_get_size, view_native,
-    view_point_scale, view_scroll, view_scroll_size, view_scroll_visible, view_scroll_x, view_scroll_y, view_size,
+    view_OnAcceptFocus, view_OnClick, view_OnDown, view_OnDrag, view_OnDraw, view_OnEnter,
+    view_OnExit, view_OnFocus, view_OnKeyDown, view_OnKeyUp, view_OnMove, view_OnOverlay,
+    view_OnResignFocus, view_OnScroll, view_OnSize, view_OnUp, view_OnWheel, view_allow_tab,
+    view_content_size, view_create, view_custom, view_get_size, view_native, view_point_scale,
+    view_scroll, view_scroll_size, view_scroll_visible, view_scroll_x, view_scroll_y, view_size,
     view_tooltip, view_update, view_viewport, S2Df, V2Df,
 };
 
 use crate::gui::{
-    Callback, VoidCallback, define_object, event::{DrawEvent, KeyEvent, MouseEvent, ScrollEvent, SizeEvent}, listener
+    define_object,
+    event::{DrawEvent, KeyEvent, MouseEvent, ScrollEvent, SizeEvent},
+    listener, Callback, VoidCallback,
 };
 
 #[derive(Default)]
 pub(crate) struct ViewProps {
+    key_buffer: std::cell::RefCell<Option<std::rc::Rc<crate::core::KeyBuffer>>>,
     on_draw: Callback<DrawEvent>,
     on_overlay: Callback<DrawEvent>,
     on_size: Callback<SizeEvent>,
@@ -333,5 +337,30 @@ impl View {
     /// Do not use this function if you do not know very well what you are doing.
     pub fn native(&self) -> *mut () {
         unsafe { view_native(self.as_ptr()) as _ }
+    }
+}
+
+impl View {
+    /// Transfer native user data to the view (view_data).
+    ///
+    /// # Safety
+    /// Call once with an allocation matching destroy. The view owns the allocation
+    /// afterwards; the destructor must not unwind across the C boundary.
+    pub unsafe fn set_data_raw(
+        &self,
+        data: *mut std::ffi::c_void,
+        destroy: nappgui_sys::FPtr_destroy,
+    ) {
+        let mut data = data;
+        unsafe { nappgui_sys::view_data_imp(self.as_ptr(), &mut data, destroy) }
+    }
+    /// Borrow the native user-data pointer (view_get_data). The view owns it.
+    pub fn data_raw(&self) -> *mut std::ffi::c_void {
+        unsafe { nappgui_sys::view_get_data_imp(self.as_ptr()) }
+    }
+    /// Attach a shared keyboard buffer; retain its lifetime (view_keybuf).
+    pub fn set_key_buffer(&self, buffer: std::rc::Rc<crate::core::KeyBuffer>) {
+        unsafe { nappgui_sys::view_keybuf(self.as_ptr(), buffer.as_ptr()) }
+        self.inner(|inner| *inner.props.key_buffer.borrow_mut() = Some(buffer));
     }
 }

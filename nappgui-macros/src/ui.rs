@@ -122,14 +122,21 @@ impl Generator {
             FieldType::ImageView => quote! { ImageView::new() },
             FieldType::Label => quote! { Label::new() },
             FieldType::Panel => {
-                let horizontal_scroll =
-                    bool::from_str(node.attr_or("horizontal-scroll|horizontal_scroll|hscroll", "false"));
-                let vertical_scroll = bool::from_str(node.attr_or("vertical-scroll|vertical_scroll|vscroll", "false"));
+                let horizontal_scroll = bool::from_str(
+                    node.attr_or("horizontal-scroll|horizontal_scroll|hscroll", "false"),
+                );
+                let vertical_scroll = bool::from_str(
+                    node.attr_or("vertical-scroll|vertical_scroll|vscroll", "false"),
+                );
                 let border = bool::from_str(node.attr_or("border|has-border", "false"));
                 match (horizontal_scroll, vertical_scroll, border) {
                     (false, false, false) => quote! { Panel::new() },
-                    (_, _, false) => quote! { Panel::new_scroll(#horizontal_scroll, #vertical_scroll) },
-                    (_, _, true) => quote! { Panel::new_custom(#horizontal_scroll, #vertical_scroll, #border) },
+                    (_, _, false) => {
+                        quote! { Panel::new_scroll(#horizontal_scroll, #vertical_scroll) }
+                    }
+                    (_, _, true) => {
+                        quote! { Panel::new_custom(#horizontal_scroll, #vertical_scroll, #border) }
+                    }
                 }
             }
             FieldType::ListBox => quote! { ListBox::new() },
@@ -148,6 +155,15 @@ impl Generator {
                 } else {
                     quote! { SplitView::new() }
                 }
+            }
+            FieldType::Tabs => {
+                let position = match node.attr_or("position", "top") {
+                    "left" => quote! { GuiPosition::Left },
+                    "right" => quote! { GuiPosition::Right },
+                    "bottom" => quote! { GuiPosition::Bottom },
+                    _ => quote! { GuiPosition::Top },
+                };
+                quote! { Tabs::new(#position) }
             }
             FieldType::TableView => quote! { TableView::new() },
             FieldType::TextView => quote! { TextView::new() },
@@ -210,12 +226,18 @@ impl Generator {
                             "normal" => font_style.push(Ident::new("Normal", Span::call_site())),
                             "bold" => font_style.push(Ident::new("Bold", Span::call_site())),
                             "italic" => font_style.push(Ident::new("Italic", Span::call_site())),
-                            "strike_out" => font_style.push(Ident::new("StrikeOut", Span::call_site())),
-                            "underlined" => font_style.push(Ident::new("Underlined", Span::call_site())),
-                            "subscript" => font_style.push(Ident::new("Subscript", Span::call_site())),
-                            "superscript" => font_style.push(Ident::new("Superscript", Span::call_site())),
-                            "points" => font_style.push(Ident::new("Points", Span::call_site())),
-                            "cell" => font_style.push(Ident::new("Cell", Span::call_site())),
+                            "strike_out" => {
+                                font_style.push(Ident::new("StrikeOut", Span::call_site()))
+                            }
+                            "underlined" => {
+                                font_style.push(Ident::new("Underlined", Span::call_site()))
+                            }
+                            "subscript" => {
+                                font_style.push(Ident::new("Subscript", Span::call_site()))
+                            }
+                            "superscript" => {
+                                font_style.push(Ident::new("Superscript", Span::call_site()))
+                            }
                             _ => (),
                         }
                     }
@@ -238,6 +260,17 @@ impl Generator {
                     #set_text_alt_setter
                     #font_setter
                 })
+            }
+            FieldType::Tabs => {
+                let tooltip = node.attr("tooltip").map(|text| {
+                    let text = LitStr::new(text, Span::call_site());
+                    quote! { obj.#name.set_tooltip(#text); }
+                });
+                let length = node.attr("length").map(|value| {
+                    let value = LitFloat::new(value, Span::call_site());
+                    quote! { obj.#name.set_length(#value); }
+                });
+                Some(quote! { #tooltip #length })
             }
             FieldType::Label => {
                 let text_setter = node.attr("text").map(|text| {
@@ -334,6 +367,17 @@ impl Generator {
                     #on_click_setter
                 })
             }
+            FieldType::Tabs => {
+                let setter = node.attr("on-select").map(|event| {
+                    let setter = Ident::new(&format!("setter_{}", event), Span::call_site());
+                    quote! {
+                        pub fn #setter<F: Fn(&ButtonEvent) + 'static>(&self, callback: F) {
+                            self.#name.set_on_select_handler(callback);
+                        }
+                    }
+                });
+                Some(quote! { #setter })
+            }
             FieldType::Window => {
                 let on_close_setter = node.attr("on-close").map(|on_close| {
                     let on_close = Ident::new(&format!("setter_{}", on_close), Span::call_site());
@@ -399,11 +443,17 @@ impl Generator {
             Span::call_site(),
         );
         let struct_ident = Ident::new(struct_ident, Span::call_site());
-        let define_child_fields = child_nodes.iter().filter_map(|node| self.define_field(*node));
+        let define_child_fields = child_nodes
+            .iter()
+            .filter_map(|node| self.define_field(*node));
         let init_child_fields = child_nodes.iter().filter_map(|node| self.init_field(*node));
-        let apply_layouts = child_nodes.iter().filter_map(|node| self.apply_layout(*node));
+        let apply_layouts = child_nodes
+            .iter()
+            .filter_map(|node| self.apply_layout(*node));
         let apply_attrs = child_nodes.iter().filter_map(|node| self.apply_attr(*node));
-        let define_setters = child_nodes.iter().filter_map(|node| self.generate_setter(*node));
+        let define_setters = child_nodes
+            .iter()
+            .filter_map(|node| self.generate_setter(*node));
         quote! {
             #[derive(Debug, Clone, Copy)]
             pub struct #struct_ident {
@@ -522,6 +572,7 @@ impl GeneratorNode {
             FieldType::Progress => Some(Ident::new("Progress", Span::call_site())),
             FieldType::Slider => Some(Ident::new("Slider", Span::call_site())),
             FieldType::SplitView => Some(Ident::new("SplitView", Span::call_site())),
+            FieldType::Tabs => Some(Ident::new("Tabs", Span::call_site())),
             FieldType::TableView => Some(Ident::new("TableView", Span::call_site())),
             FieldType::TextView => Some(Ident::new("TextView", Span::call_site())),
             FieldType::UpDown => Some(Ident::new("UpDown", Span::call_site())),
@@ -571,6 +622,7 @@ enum FieldType {
     Progress,
     Slider,
     SplitView,
+    Tabs,
     TableView,
     TextView,
     UpDown,
@@ -597,6 +649,7 @@ impl FieldType {
             "progress" => Self::Progress,
             "slider" => Self::Slider,
             "splitview" | "split-view" | "split_view" => Self::SplitView,
+            "tabs" => Self::Tabs,
             "tableview" | "table-view" | "table_view" => Self::TableView,
             "textview" | "text-view" | "text_view" => Self::TextView,
             "updown" | "up-down" | "up_down" => Self::UpDown,

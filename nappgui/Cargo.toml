@@ -1,7 +1,8 @@
 [package]
 name = "nappgui"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
+rust-version = "1.88"
 authors = ["felixmaker"]
 description = "Rust bindings to NAppGUI"
 license = "MIT"
@@ -13,5 +14,9 @@ exclude = ["examples"]
 [dependencies]
 libc = "0.2"
 bitflags = "2.13"
-nappgui-sys = { path = "../nappgui-sys", version = "=0.3" }
-nappgui-macros = { path = "../nappgui-macros", version = "=0.2" }
+nappgui-sys = { path = "../nappgui-sys", version = "=0.4" }
+nappgui-macros = { path = "../nappgui-macros", version = "=0.3" }
+
+[features]
+default = []
+webview = ["nappgui-sys/webview"]

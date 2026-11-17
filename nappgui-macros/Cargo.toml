@@ -1,7 +1,8 @@
 [package]
 name = "nappgui-macros"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
+rust-version = "1.88"
 authors = ["felixmaker"]
 description = "Macro helper for nappgui crate"
 license = "MIT"

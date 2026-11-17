@@ -1,7 +1,7 @@
 use std::cell::{Cell, RefCell};
 
 use nappgui_sys::{
-    panel_create, panel_custom, panel_layout, panel_scroll, panel_scroll_size, panel_size, panel_update,
+    panel_create, panel_custom, panel_layout, panel_scroll, panel_size, panel_update,
     panel_viewport, panel_visible_layout,
 };
 
@@ -30,7 +30,8 @@ impl Panel {
 
     /// Create a fully configurable panel.
     pub fn new_custom(hscroll: bool, vscroll: bool, border: bool) -> Self {
-        let panel = unsafe { Self::from_raw(panel_custom(hscroll as _, vscroll as _, border as _)) };
+        let panel =
+            unsafe { Self::from_raw(panel_custom(hscroll as _, vscroll as _, border as _)) };
         panel.inner(|inner| inner.props.scroll.set(hscroll || vscroll));
         panel
     }
@@ -73,21 +74,6 @@ impl Panel {
         unsafe { panel_update(self.as_ptr()) }
     }
 
-    /// Gets the measurements of the scroll bars.
-    ///
-    /// # Remarks
-    /// If the panel does not have scroll bars, it will return None.
-    pub fn scroll_size(&self) -> Option<(f32, f32)> {
-        let scroll = self.inner(|inner| inner.props.scroll.get())?;
-        if scroll {
-            return None;
-        }
-        let mut width = 0f32;
-        let mut height = 0f32;
-        unsafe { panel_scroll_size(self.as_ptr(), &mut width, &mut height) }
-        Some((width, height))
-    }
-
     /// Gets the dimensions of the visible area of the panel.
     ///
     /// # Remarks
@@ -101,5 +87,29 @@ impl Panel {
         };
         unsafe { panel_viewport(self.as_ptr(), &mut position, &mut size) };
         ((position.x, position.y), (size.width, size.height))
+    }
+}
+
+impl Panel {
+    /// Choose whether each scrollable axis may shrink (panel_scroll_mode).
+    pub fn set_scroll_mode(&self, horizontal: bool, vertical: bool) {
+        unsafe { nappgui_sys::panel_scroll_mode(self.as_ptr(), horizontal as _, vertical as _) }
+    }
+    /// Transfer native user data to this panel (panel_data).
+    ///
+    /// # Safety
+    /// Call once with a valid allocation and matching destructor. NAppGUI owns it
+    /// afterwards. The destructor must not unwind across the C boundary.
+    pub unsafe fn set_data_raw(
+        &self,
+        data: *mut std::ffi::c_void,
+        destroy: nappgui_sys::FPtr_destroy,
+    ) {
+        let mut data = data;
+        unsafe { nappgui_sys::panel_data_imp(self.as_ptr(), &mut data, destroy) }
+    }
+    /// Borrow the native user-data pointer (panel_get_data). The panel owns it.
+    pub fn data_raw(&self) -> *mut std::ffi::c_void {
+        unsafe { nappgui_sys::panel_get_data_imp(self.as_ptr()) }
     }
 }

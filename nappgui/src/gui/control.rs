@@ -57,3 +57,16 @@ impl_control!(UpDown, as_updown, guicontrol_updown);
 impl_control!(View, as_view, guicontrol_view);
 impl_control!(WebView, as_webview, guicontrol_webview);
 impl_control!(Line, as_line, guicontrol_line);
+
+impl_control!(Tabs, as_tabs, guicontrol_tabs);
+
+impl Control {
+    /// Assign an application-defined numeric tag (guicontrol_tag).
+    pub fn set_tag(&self, tag: u32) {
+        unsafe { nappgui_sys::guicontrol_tag(self.as_ptr(), tag) }
+    }
+    /// Read the application-defined tag (guicontrol_get_tag).
+    pub fn tag(&self) -> u32 {
+        unsafe { nappgui_sys::guicontrol_get_tag(self.as_ptr()) }
+    }
+}

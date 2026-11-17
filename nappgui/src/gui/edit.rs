@@ -1,10 +1,11 @@
 use std::rc::Rc;
 
 use nappgui_sys::{
-    edit_OnChange, edit_OnFilter, edit_OnFocus, edit_align, edit_autoselect, edit_bgcolor, edit_bgcolor_focus,
-    edit_color, edit_color_focus, edit_copy, edit_create, edit_cut, edit_editable, edit_font, edit_get_height,
-    edit_get_text, edit_multiline, edit_passmode, edit_paste, edit_phcolor, edit_phstyle, edit_phtext, edit_select,
-    edit_text, edit_tooltip, edit_vpadding,
+    edit_OnChange, edit_OnFilter, edit_OnFocus, edit_align, edit_autoselect, edit_bgcolor,
+    edit_bgcolor_focus, edit_color, edit_color_focus, edit_copy, edit_create, edit_cut,
+    edit_editable, edit_font, edit_get_height, edit_get_text, edit_multiline, edit_passmode,
+    edit_paste, edit_phcolor, edit_phstyle, edit_phtext, edit_select, edit_text, edit_tooltip,
+    edit_vpadding,
 };
 
 use crate::{
@@ -224,5 +225,16 @@ impl Edit {
         unsafe {
             edit_paste(self.as_ptr());
         }
+    }
+}
+
+impl Edit {
+    /// Set the natural width (edit_width).
+    pub fn set_width(&self, width: f32) {
+        unsafe { nappgui_sys::edit_width(self.as_ptr(), width) }
+    }
+    /// Set the natural height of a multiline edit (edit_height).
+    pub fn set_height(&self, height: f32) {
+        unsafe { nappgui_sys::edit_height(self.as_ptr(), height) }
     }
 }

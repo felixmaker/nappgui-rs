@@ -10,10 +10,11 @@ use crate::{
 };
 
 use nappgui_sys::{
-    button_OnClick, button_check, button_check3, button_flat, button_flatgle, button_font, button_get_font,
-    button_get_height, button_get_image, button_get_image_alt, button_get_state, button_get_text, button_hpadding,
-    button_image, button_image_alt, button_image_pos, button_push, button_radio, button_state, button_text,
-    button_text_alt, button_tooltip, button_vpadding, button_width,
+    button_OnClick, button_check, button_check3, button_flat, button_flatgle, button_font,
+    button_get_font, button_get_height, button_get_image, button_get_image_alt, button_get_state,
+    button_get_text, button_hpadding, button_image, button_image_alt, button_image_pos,
+    button_push, button_radio, button_state, button_text, button_text_alt, button_tooltip,
+    button_vpadding, button_width,
 };
 
 #[derive(Default)]
@@ -187,5 +188,16 @@ impl Button {
     /// Gets the current height of the control.
     pub fn height(&self) -> f32 {
         unsafe { button_get_height(self.as_ptr()) }
+    }
+}
+
+impl Button {
+    /// Set the application tag (button_tag).
+    pub fn set_tag(&self, tag: u32) {
+        unsafe { nappgui_sys::button_tag(self.as_ptr(), tag) }
+    }
+    /// Get the application tag (button_get_tag).
+    pub fn tag(&self) -> u32 {
+        unsafe { nappgui_sys::button_get_tag(self.as_ptr()) }
     }
 }

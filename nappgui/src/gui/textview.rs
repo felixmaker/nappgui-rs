@@ -228,6 +228,9 @@ impl TextView {
     /// Gets the text of the control.
     pub fn text(&self) -> String {
         let text = unsafe { textview_get_text(self.as_ptr()) };
+        if text.is_null() {
+            return String::new();
+        }
         let text = unsafe { std::ffi::CStr::from_ptr(text) };
         text.to_string_lossy().into_owned()
     }

@@ -21,29 +21,42 @@ impl ResPack {
     }
 
     /// Add a message to the resource package.
+    ///
+    /// # Safety / Lifetime
+    /// NAppGUI's `respack_add_msg` stores the raw C string pointer without copying.
+    /// To prevent use-after-free, the converted `CString` is leaked for the lifetime
+    /// of the process (matching NAppGUI's embedded static resource model).
     pub fn add_message(&mut self, message: &str) -> usize {
         let message = std::ffi::CString::new(message).unwrap();
-        unsafe { nappgui_sys::respack_add_msg(self.as_ptr(), message.as_ptr()) }
+        let ptr = message.into_raw();
+        unsafe { nappgui_sys::respack_add_msg(self.as_ptr(), ptr) }
+        let id = self.len;
         self.len += 1;
-        self.len
+        id
     }
 
-    /// Add a byte array to the resource package. Used for embedding images.
-    pub fn add_bytes(&mut self, bytes: &[u8]) -> usize {
-        unsafe {
-            nappgui_sys::respack_add_cdata(self.as_ptr(), 1, bytes.as_ptr(), bytes.len() as u32)
-        }
+    /// Add a static byte array to the resource package. Used for embedding images.
+    ///
+    /// Requires `&'static [u8]` because NAppGUI's `respack_add_cdata` stores the raw
+    /// pointer without copying.
+    pub fn add_bytes(&mut self, bytes: &'static [u8]) -> usize {
+        let len = u32::try_from(bytes.len()).expect("resource bytes exceed u32::MAX");
+        unsafe { nappgui_sys::respack_add_cdata(self.as_ptr(), 1, bytes.as_ptr(), len) }
+        let id = self.len;
         self.len += 1;
-        self.len
+        id
     }
 
-    /// Add a file to the resource package. Used for other file.
-    pub fn add_file(&mut self, bytes: &[u8]) -> usize {
-        unsafe {
-            nappgui_sys::respack_add_cdata(self.as_ptr(), 2, bytes.as_ptr(), bytes.len() as u32)
-        }
+    /// Add a static file byte array to the resource package. Used for other files.
+    ///
+    /// Requires `&'static [u8]` because NAppGUI's `respack_add_cdata` stores the raw
+    /// pointer without copying.
+    pub fn add_file(&mut self, bytes: &'static [u8]) -> usize {
+        let len = u32::try_from(bytes.len()).expect("resource file exceeds u32::MAX");
+        unsafe { nappgui_sys::respack_add_cdata(self.as_ptr(), 2, bytes.as_ptr(), len) }
+        let id = self.len;
         self.len += 1;
-        self.len
+        id
     }
 }
 

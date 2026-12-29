@@ -22,16 +22,34 @@ impl PixBuf {
     }
 
     /// Create a new pixel buffer.
+    ///
+    /// # Panics
+    /// Panics if `format` is `PixFormat::Image` (`ekFIMAGE`), which is not a valid pixel buffer format.
     pub fn create(width: u32, height: u32, format: PixFormat) -> Self {
+        assert!(
+            format != PixFormat::Image,
+            "PixBuf::create does not support PixFormat::Image"
+        );
         let pixbuf = unsafe { pixbuf_create(width, height, format as _) };
         Self::new(pixbuf)
     }
 
-    /// Crop a buffer pixel.
+    /// Crop a pixel buffer.
     ///
-    /// # Remarks
-    /// The function does not check that the limits are valid. You will get a segmentation error in such cases.
+    /// # Panics
+    /// Panics if the requested rectangle lies outside the buffer bounds.
     pub fn trim(&self, x: u32, y: u32, width: u32, height: u32) -> Self {
+        assert!(
+            x.checked_add(width).is_some_and(|end| end <= self.width())
+                && y.checked_add(height).is_some_and(|end| end <= self.height()),
+            "PixBuf::trim rectangle ({}, {}, {}x{}) out of bounds ({}x{})",
+            x,
+            y,
+            width,
+            height,
+            self.width(),
+            self.height()
+        );
         let pixbuf = unsafe { pixbuf_trim(self.inner, x, y, width, height) };
         Self::new(pixbuf)
     }
@@ -92,12 +110,32 @@ impl PixBuf {
     }
 
     /// Get the value of a pixel.
+    ///
+    /// # Note
+    /// Upstream NAppGUI `pixbuf.c` (`i_get4`) currently masks `Index4` pixels with `& 7`
+    /// instead of `& 15`, dropping bit 3.
     pub fn get(&self, x: u32, y: u32) -> u32 {
+        assert!(
+            x < self.width() && y < self.height(),
+            "PixBuf::get ({}, {}) out of bounds ({}x{})",
+            x,
+            y,
+            self.width(),
+            self.height()
+        );
         unsafe { pixbuf_get(self.inner, x, y) }
     }
 
     /// Sets the value of a pixel.
     pub fn set(&mut self, x: u32, y: u32, value: u32) {
+        assert!(
+            x < self.width() && y < self.height(),
+            "PixBuf::set ({}, {}) out of bounds ({}x{})",
+            x,
+            y,
+            self.width(),
+            self.height()
+        );
         unsafe { pixbuf_set(self.inner, x, y, value) }
     }
 }

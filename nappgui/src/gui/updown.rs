@@ -12,13 +12,15 @@ pub(crate) struct UpDownProps {
 define_object!(UpDown, UpDownInner, UpDown, UpDownProps);
 
 impl UpDown {
-    /// Create an updown control.
+    /// Creates an up-down stepper control (`updown_create`).
     pub fn new() -> Self {
         let updown = unsafe { updown_create() };
         UpDown::from_raw(updown)
     }
 
-    /// Set an event handler for pressing the button.
+    /// Sets the click event handler (`updown_OnClick`).
+    ///
+    /// `ButtonEvent::index` is `0` for up and `1` for down.
     pub fn set_on_click_handler<F>(&self, handler: F)
     where
         F: Fn(&ButtonEvent) + 'static,
@@ -28,7 +30,7 @@ impl UpDown {
         unsafe { updown_OnClick(self.as_ptr(), listener) }
     }
 
-    /// Set a tooltip for the button. It is a small explanatory text that will appear when the mouse is over the control.
+    /// Sets the tooltip shown when hovering over the control (`updown_tooltip`).
     pub fn set_tooltip(&self, tooltip: &str) {
         let tooltip = std::ffi::CString::new(tooltip).unwrap();
         unsafe { updown_tooltip(self.as_ptr(), tooltip.as_ptr()) }

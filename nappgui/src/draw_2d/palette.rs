@@ -1,6 +1,6 @@
 use nappgui_sys::{
     palette_binary, palette_ccolors, palette_cga2, palette_colors, palette_create, palette_destroy,
-    palette_ega4, palette_gray1, palette_gray2, palette_gray4, palette_gray8, palette_rgb8,
+    palette_ega4, palette_gray1, palette_gray2, palette_gray4, palette_rgb8,
     palette_size,
 };
 
@@ -24,6 +24,11 @@ impl Palette {
 
     /// Create a palette.
     pub fn create(size: u32) -> Self {
+        assert!(
+            size <= u16::MAX as u32,
+            "Palette size ({}) exceeds u16::MAX",
+            size
+        );
         Self::new(unsafe { palette_create(size) })
     }
 
@@ -58,8 +63,17 @@ impl Palette {
     }
 
     /// Create a palette of 256 shades of gray (8 bit). Black (0), White (255).
+    ///
+    /// Built directly in Rust to work around an upstream bug in NAppGUI's
+    /// `palette_gray8()` (`palette.c:188`) which allocates only 16 entries before
+    /// writing 256.
     pub fn gray8() -> Self {
-        Self::new(unsafe { palette_gray8() })
+        let mut palette = Self::create(256);
+        for (i, slot) in palette.colors().iter_mut().enumerate() {
+            let v = i as u8;
+            *slot = Color::rgb(v, v, v);
+        }
+        palette
     }
 
     /// Create a two-color palette.
@@ -72,8 +86,8 @@ impl Palette {
         unsafe { palette_size(self.inner) }
     }
 
-    /// Get the color list.
-    pub fn colors(&self) -> &mut [Color] {
+    /// Get the mutable color list.
+    pub fn colors(&mut self) -> &mut [Color] {
         let size = self.size();
         let ptr = unsafe { palette_colors(self.inner) };
         unsafe { std::slice::from_raw_parts_mut(ptr as _, size as usize) }

@@ -154,7 +154,13 @@ impl TableView {
                                         obj as _,
                                         |inner: &TableViewInner| {
                                             *inner.props.cell_text.borrow_mut() = Some(text);
-                                            *inner.props.cell_icon.borrow_mut() = Some(cell.icon);
+                                            *inner.props.cell_icon.borrow_mut() = cell.icon;
+                                            let icon_ptr = inner
+                                                .props
+                                                .cell_icon
+                                                .borrow()
+                                                .as_ref()
+                                                .map_or(std::ptr::null(), |img| img.as_ptr());
                                             let raw = nappgui_sys::EvTbCell {
                                                 text: inner
                                                     .props
@@ -164,13 +170,7 @@ impl TableView {
                                                     .unwrap()
                                                     .as_ptr(),
                                                 align: cell.align as _,
-                                                icon: inner
-                                                    .props
-                                                    .cell_icon
-                                                    .borrow()
-                                                    .as_ref()
-                                                    .unwrap()
-                                                    .as_ptr(),
+                                                icon: icon_ptr,
                                             };
                                             unsafe {
                                                 *(nappgui_sys::event_result_imp(
@@ -232,6 +232,29 @@ impl TableView {
     /// Sets the size limits of a column.
     pub fn set_column_limits(&mut self, index: u32, min: f32, max: f32) {
         unsafe { tableview_column_limits(self.as_ptr(), index, min, max) }
+    }
+
+    /// Computes the minimum column width needed for a reference content
+    /// (`tableview_column_extents`).
+    ///
+    /// # Parameters
+    /// - `index`: The column id.
+    /// - `reftext`: Reference text to measure with the column font (`None` to ignore text).
+    /// - `reficon`: Reference icon to measure (`None` to ignore icon).
+    ///
+    /// # Returns
+    /// The minimum column width in pixels, including the column's internal padding and,
+    /// where applicable, the icon and horizontal margin configured with `set_column_icon`.
+    pub fn column_extents(
+        &self,
+        index: u32,
+        reftext: Option<&str>,
+        reficon: Option<&Image>,
+    ) -> f32 {
+        let c_text = reftext.map(|s| std::ffi::CString::new(s).unwrap());
+        let text_ptr = c_text.as_ref().map_or(std::ptr::null(), |s| s.as_ptr());
+        let icon_ptr = reficon.map_or(std::ptr::null(), |img| img.as_ptr().cast_const());
+        unsafe { nappgui_sys::tableview_column_extents(self.as_ptr(), index, text_ptr, icon_ptr) }
     }
 
     /// Sets the default text alignment for the column data.
@@ -320,12 +343,20 @@ impl TableView {
     }
 
     /// Selects rows in the table.
+    ///
+    /// # Panics
+    /// Panics if `n` exceeds `row.len()`.
     pub fn select(&self, row: &[u32], n: u32) {
+        assert!((n as usize) <= row.len(), "row count exceeds slice length");
         unsafe { tableview_select(self.as_ptr(), row.as_ptr(), n) }
     }
 
     /// Deselects rows in the table.
+    ///
+    /// # Panics
+    /// Panics if `n` exceeds `row.len()`.
     pub fn deselect(&self, row: &[u32], n: u32) {
+        assert!((n as usize) <= row.len(), "row count exceeds slice length");
         unsafe { tableview_deselect(self.as_ptr(), row.as_ptr(), n) }
     }
 
@@ -344,11 +375,13 @@ impl TableView {
 
         let array = result as *mut nappgui_sys::Array;
         let size = unsafe { nappgui_sys::array_size(array) };
-        let mut rows = Vec::new();
+        let mut rows = Vec::with_capacity(size as usize);
 
         for i in 0..size {
-            let row = unsafe { nappgui_sys::array_get(array, i) } as *mut u32;
-            rows.push(unsafe { *row });
+            let row = unsafe { nappgui_sys::array_get(array, i) } as *const u32;
+            if !row.is_null() {
+                rows.push(unsafe { *row });
+            }
         }
 
         Some(rows)

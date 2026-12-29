@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 fn main() {
+    println!("cargo:rerun-if-changed=build.rs");
     let out = build();
     link(&out);
 }
@@ -11,11 +12,6 @@ fn main() {
 fn build() -> PathBuf {
     let mut dst = cmake::Config::new("nappgui_src");
     dst.define("NAPPGUI_DEMO", "NO");
-    dst.define("NAPPGUI_WEB", "NO");
-
-    if cfg!(feature = "webview") {
-        dst.define("NAPPGUI_WEB", "YES");
-    }
 
     if cfg!(target_os = "macos") {
         // Get sysroot from xcrun
@@ -93,7 +89,10 @@ fn link(out: &std::path::PathBuf) {
     println!("cargo:rustc-link-lib=static=geom2d");
     println!("cargo:rustc-link-lib=static=gui");
     println!("cargo:rustc-link-lib=static=inet");
-    println!("cargo:rustc-link-lib=static=ogl3d");
+    let lib_dir = out.join("lib");
+    if lib_dir.join("libogl3d.a").exists() || lib_dir.join("ogl3d.lib").exists() {
+        println!("cargo:rustc-link-lib=static=ogl3d");
+    }
     println!("cargo:rustc-link-lib=static=osapp");
     println!("cargo:rustc-link-lib=static=osbs");
     println!("cargo:rustc-link-lib=static=osgui");
@@ -118,19 +117,25 @@ fn link(out: &std::path::PathBuf) {
         println!("cargo:rustc-link-lib=UxTheme");
         println!("cargo:rustc-link-lib=Shlwapi");
         println!("cargo:rustc-link-lib=wininet");
-        if cfg!(feature = "webview") {
-            let arch = match env::var("CARGO_CFG_TARGET_ARCH").unwrap().as_str() {
-                "x86" => "x86",
-                "x86_64" => "x64",
-                "aarch64" => "arm64",
-                arch => panic!("WebView2 is unsupported on Windows architecture {arch}"),
+        if let Ok(arch_env) = env::var("CARGO_CFG_TARGET_ARCH") {
+            let arch = match arch_env.as_str() {
+                "x86" => Some("x86"),
+                "x86_64" => Some("x64"),
+                "aarch64" => Some("arm64"),
+                _ => None,
             };
-            println!(
-                "cargo:rustc-link-search=native={}/lib/{arch}",
-                out.display()
-            );
-            println!("cargo:rustc-link-lib=static=WebView2LoaderStatic");
-            println!("cargo:rustc-link-lib=version");
+            if let Some(arch) = arch {
+                let webview_dir = out.join("lib").join(arch);
+                if cfg!(feature = "webview")
+                    || webview_dir.join("WebView2LoaderStatic.lib").exists()
+                {
+                    println!("cargo:rustc-link-search=native={}", webview_dir.display());
+                    println!("cargo:rustc-link-lib=static=WebView2LoaderStatic");
+                    println!("cargo:rustc-link-lib=version");
+                }
+            } else if cfg!(feature = "webview") {
+                panic!("WebView2 is unsupported on Windows architecture {arch_env}");
+            }
         }
     }
 
@@ -139,6 +144,24 @@ fn link(out: &std::path::PathBuf) {
         println!("cargo:rustc-link-lib=framework=CoreGraphics");
         println!("cargo:rustc-link-lib=framework=AppKit");
         println!("cargo:rustc-link-lib=framework=UniformTypeIdentifiers");
+        println!("cargo:rustc-link-lib=framework=WebKit");
         println!("cargo:rustc-link-lib=dylib=objc");
+    }
+
+    if cfg!(target_os = "linux") {
+        if let Ok(output) = Command::new("pkg-config")
+            .args(["--libs", "gtk+-3.0"])
+            .output()
+        {
+            if output.status.success() {
+                for flag in String::from_utf8_lossy(&output.stdout).split_whitespace() {
+                    if let Some(lib) = flag.strip_prefix("-l") {
+                        println!("cargo:rustc-link-lib={lib}");
+                    } else if let Some(path) = flag.strip_prefix("-L") {
+                        println!("cargo:rustc-link-search=native={path}");
+                    }
+                }
+            }
+        }
     }
 }

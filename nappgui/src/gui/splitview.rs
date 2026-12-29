@@ -15,21 +15,19 @@ pub(crate) struct SplitViewProps {}
 define_object!(SplitView, SplitViewInner, SplitView, SplitViewProps);
 
 impl SplitView {
-    /// Create a splitview with horizontal split.
+    /// Creates a split view divided horizontally (`splitview_horizontal`).
     pub fn new() -> Self {
         unsafe { SplitView::from_raw(splitview_horizontal()) }
     }
 
-    /// Create a splitview with vertical split.
+    /// Creates a split view divided vertically (`splitview_vertical`).
     pub fn new_vertical() -> Self {
         unsafe { SplitView::from_raw(splitview_vertical()) }
     }
 
-    /// Add a view or panel into the splitview as its split child.
+    /// Adds a supported child control (view, text view, web view, table view, panel, or nested split view).
     ///
-    /// # Remarks
-    /// For splitview and panel, the tabstop parameter is always set to TRUE even if tabstop is set
-    /// to false.
+    /// For nested [`SplitView`] and [`Panel`] children, `tabstop` is ignored by NAppGUI.
     pub fn add_control<T>(&self, control: &T, tabstop: bool)
     where
         T: SplitViewInsertChildTrait,
@@ -37,40 +35,40 @@ impl SplitView {
         control.insert_into_splitview(self, tabstop);
     }
 
-    /// Sets the position of the view separator.
+    /// Sets the divider position according to `mode` (`splitview_pos`).
     pub fn set_position(&self, mode: SplitMode, pos: f32) {
         unsafe { splitview_pos(self.as_ptr(), mode as _, pos) }
     }
 
-    /// Get the current divider position.
+    /// Returns the divider position according to `mode` (`splitview_get_pos`).
     pub fn position(&self, mode: SplitMode) -> f32 {
         unsafe { splitview_get_pos(self.as_ptr(), mode as _) }
     }
 
-    /// Show or hide the left/upper child.
+    /// Shows or hides the first (left/top) child (`splitview_visible0`).
     pub fn set_first_visible(&self, visible: bool) {
         unsafe { splitview_visible0(self.as_ptr(), visible as _) }
     }
 
-    /// Show or hide the right/bottom child.
+    /// Shows or hides the second (right/bottom) child (`splitview_visible1`).
     pub fn set_last_visible(&self, visible: bool) {
         unsafe { splitview_visible1(self.as_ptr(), visible as _) }
     }
 
-    /// Set the minimum size of the left/upper child.
+    /// Sets the minimum size of the first (left/top) child (`splitview_minsize0`).
     pub fn set_first_min_size(&self, size: f32) {
         unsafe { splitview_minsize0(self.as_ptr(), size) }
     }
 
-    /// Set the minimum size of the right/bottom child.
+    /// Sets the minimum size of the second (right/bottom) child (`splitview_minsize1`).
     pub fn set_last_min_size(&self, size: f32) {
         unsafe { splitview_minsize1(self.as_ptr(), size) }
     }
 }
 
-/// Define how a control insert into splitview.
+/// Trait implemented by controls that can be added as children of a [`SplitView`].
 pub trait SplitViewInsertChildTrait {
-    /// Insert into split view as its child.
+    /// Inserts this control as a child of `split_view`.
     fn insert_into_splitview(&self, split_view: &SplitView, tabstop: bool);
 }
 

@@ -95,7 +95,11 @@ impl Tabs {
     /// Copy a tab label (tabs_get_text).
     pub fn text(&self, index: u32) -> String {
         assert!(index < self.count());
-        unsafe { CStr::from_ptr(nappgui_sys::tabs_get_text(self.as_ptr(), index)) }
+        let text = unsafe { nappgui_sys::tabs_get_text(self.as_ptr(), index) };
+        if text.is_null() {
+            return String::new();
+        }
+        unsafe { CStr::from_ptr(text) }
             .to_string_lossy()
             .into_owned()
     }

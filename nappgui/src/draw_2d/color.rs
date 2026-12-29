@@ -110,10 +110,10 @@ impl Color {
 
     /// Convert a color to the HTML or CSS format (#RRGGBB).
     pub fn to_html(&self) -> String {
-        const MAX_LEN: u32 = 32;
-        let mut html: Vec<i8> = Vec::with_capacity(MAX_LEN as usize);
+        const MAX_LEN: usize = 32;
+        let mut html = [0 as std::ffi::c_char; MAX_LEN];
         unsafe {
-            color_to_html(self.inner, html.as_mut_ptr(), MAX_LEN);
+            color_to_html(self.inner, html.as_mut_ptr(), MAX_LEN as u32);
             std::ffi::CStr::from_ptr(html.as_ptr())
                 .to_string_lossy()
                 .into_owned()
@@ -176,19 +176,14 @@ impl Color {
         (r, g, b, a)
     }
 
-    /// Get the alpha (transparency) color component.
+    /// Get the effective alpha (transparency) color component.
     ///
-    /// # Remarks
-    /// The alpha component. If it is equal 0 it means that the color is indexed
-    /// (does not contain RGB values).
+    /// Indexed colors are resolved before returning the alpha component.
     pub fn get_alpha(&self) -> u8 {
         unsafe { color_get_alpha(self.inner) }
     }
 
-    /// Changes the alpha (transparency) value of a color.
-    ///
-    /// # Remarks
-    /// The new color, with the altered alpha component.
+    /// Changes the alpha (transparency) value of this color in place.
     pub fn set_alpha(&mut self, alpha: u8) {
         let color = unsafe { color_set_alpha(self.inner, alpha) };
         self.inner = color

@@ -3,12 +3,13 @@ use std::rc::Rc;
 use nappgui_sys::{
     edit_OnChange, edit_OnFilter, edit_OnFocus, edit_align, edit_autoselect, edit_bgcolor,
     edit_bgcolor_focus, edit_color, edit_color_focus, edit_copy, edit_create, edit_cut,
-    edit_editable, edit_font, edit_get_height, edit_get_text, edit_multiline, edit_passmode,
-    edit_paste, edit_phcolor, edit_phstyle, edit_phtext, edit_select, edit_text, edit_tooltip,
-    edit_vpadding,
+    edit_editable, edit_font, edit_get_height, edit_get_mask, edit_get_text, edit_mask,
+    edit_multiline, edit_passmode, edit_paste, edit_phcolor, edit_phstyle, edit_phtext,
+    edit_select, edit_text, edit_tooltip, edit_vpadding,
 };
 
 use crate::{
+    core::Mask,
     draw_2d::{font::Font, Color},
     gui::{
         define_object,
@@ -94,6 +95,26 @@ impl Edit {
     pub fn set_passmode(&self, passmode: bool) {
         unsafe {
             edit_passmode(self.as_ptr(), passmode as _);
+        }
+    }
+
+    /// Assigns a text input mask to the edit control, or removes it when `None` (`edit_mask`).
+    ///
+    /// See [`Mask`] and <https://www.nappgui.com/en/core/mask.html>.
+    pub fn set_mask(&self, mask: Option<&Mask>) {
+        let ptr = mask.map_or(std::ptr::null(), Mask::as_ptr);
+        unsafe {
+            edit_mask(self.as_ptr(), ptr);
+        }
+    }
+
+    /// Returns a handle to the mask assigned to this edit control, if any (`edit_get_mask`).
+    pub fn mask(&self) -> Option<Mask> {
+        let ptr = unsafe { edit_get_mask(self.as_ptr()) };
+        if ptr.is_null() {
+            None
+        } else {
+            Some(Mask::from_raw(unsafe { nappgui_sys::mask_copy(ptr) }))
         }
     }
 
@@ -197,6 +218,9 @@ impl Edit {
     /// Get control text.
     pub fn text(&self) -> String {
         let text = unsafe { edit_get_text(self.as_ptr()) };
+        if text.is_null() {
+            return String::new();
+        }
         let text = unsafe { std::ffi::CStr::from_ptr(text) };
         text.to_string_lossy().into_owned()
     }

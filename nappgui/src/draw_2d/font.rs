@@ -180,7 +180,7 @@ impl Font {
             unsafe extern "C" fn shim(ptr: *mut *mut std::ffi::c_void) {
                 nappgui_sys::str_destroy(ptr as *mut *mut nappgui_sys::String);
             }
-            nappgui_sys::array_destroy_ptr(ptr, Some(shim), c"String".as_ptr());
+            nappgui_sys::array_destroy_ptr(ptr, Some(shim), c"ArrPt::String".as_ptr());
         }
         vec
     }
@@ -200,7 +200,9 @@ impl Font {
 
 impl Drop for Font {
     fn drop(&mut self) {
-        unsafe { font_destroy(&mut self.as_ptr()) };
+        if !self.0.is_null() {
+            unsafe { font_destroy(&mut self.0) };
+        }
     }
 }
 

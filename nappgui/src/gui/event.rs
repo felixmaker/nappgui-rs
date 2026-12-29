@@ -1,12 +1,12 @@
-use std::ffi::{CStr, CString};
+use std::ffi::CStr;
 
 use nappgui_sys::{
-    EvButton, EvDraw, EvKey, EvMenu, EvMouse, EvPos, EvScroll, EvSize, EvSlider, EvTbCell, EvTbPos,
-    EvTbRect, EvTbRow, EvTbSel, EvText, EvTextFilter, EvWheel, EvWinClose,
+    EvButton, EvDate, EvDraw, EvKey, EvMenu, EvMouse, EvPos, EvScroll, EvSize, EvSlider, EvTbCell,
+    EvTbPos, EvTbRect, EvTbRow, EvTbSel, EvText, EvTextFilter, EvWheel, EvWinClose,
 };
 
 use crate::{
-    core::{event::NappGUIEventResult, NappGUIEventParams},
+    core::{event::NappGUIEventResult, Date, NappGUIEventParams},
     draw_2d::{DCtx, Image},
     types::{Align, GuiMouse, GuiOrient, GuiScroll, GuiState, KeyCode},
 };
@@ -29,9 +29,13 @@ impl NappGUIEventParams for ButtonEvent {
         ButtonEvent {
             index: event.index as _,
             state: GuiState::try_from(event.state).unwrap(),
-            text: unsafe { CStr::from_ptr(event.text) }
-                .to_string_lossy()
-                .into_owned(),
+            text: if event.text.is_null() {
+                String::new()
+            } else {
+                unsafe { CStr::from_ptr(event.text) }
+                    .to_string_lossy()
+                    .into_owned()
+            },
         }
     }
 }
@@ -59,14 +63,20 @@ impl NappGUIEventParams for SliderEvent {
     }
 }
 
-/// Parameters of the OnChange event of the text boxes.
+/// Parameters of the `OnChange` and `OnFilter` events of text boxes (`EvText`).
 pub struct TextEvent {
-    /// Text.
+    /// Text after the edit.
     pub text: String,
-    /// Cursor position (caret).
+    /// Cursor position (caret) after the edit.
     pub current_position: u32,
     /// Number of characters inserted or deleted.
     pub length: i32,
+    /// Number of deleted characters.
+    pub ndel: u32,
+    /// Number of inserted characters.
+    pub nins: u32,
+    /// `true` if the deletion was backwards (`[BACKSPACE]`).
+    pub back: bool,
 }
 
 impl NappGUIEventParams for TextEvent {
@@ -75,11 +85,35 @@ impl NappGUIEventParams for TextEvent {
 
     fn from(event: &Self::CType) -> TextEvent {
         TextEvent {
-            text: unsafe { CStr::from_ptr(event.text) }
-                .to_string_lossy()
-                .into_owned(),
+            text: if event.text.is_null() {
+                String::new()
+            } else {
+                unsafe { CStr::from_ptr(event.text) }
+                    .to_string_lossy()
+                    .into_owned()
+            },
             current_position: event.cpos as _,
             length: event.len,
+            ndel: event.ndel,
+            nins: event.nins,
+            back: event.back != 0,
+        }
+    }
+}
+
+/// Parameters of the `OnSelect` event of a [`DateView`](crate::gui::DateView) (`EvDate`).
+pub struct DateEvent {
+    /// Selected calendar date.
+    pub date: Date,
+}
+
+impl NappGUIEventParams for DateEvent {
+    type CType = EvDate;
+    const TYPE: &'static CStr = c"EvDate";
+
+    fn from(event: &Self::CType) -> DateEvent {
+        DateEvent {
+            date: event.date.into(),
         }
     }
 }
@@ -157,6 +191,10 @@ pub struct WheelEvent {
     pub x: f32,
     /// Pointer y coordinate.
     pub y: f32,
+    /// Local pointer x coordinate relative to the control.
+    pub lx: f32,
+    /// Local pointer y coordinate relative to the control.
+    pub ly: f32,
     /// Increase in x of the wheel or trackpad.
     pub dx: f32,
     /// Increase in y of the wheel or trackpad.
@@ -173,6 +211,8 @@ impl NappGUIEventParams for WheelEvent {
         WheelEvent {
             x: event.x,
             y: event.y,
+            lx: event.lx,
+            ly: event.ly,
             dx: event.dx,
             dy: event.dy,
             dz: event.dz,
@@ -275,7 +315,11 @@ impl NappGUIEventParams for MenuEvent {
         MenuEvent {
             index: event.index,
             state: GuiState::try_from(event.state).unwrap(),
-            text: unsafe { CStr::from_ptr(event.text).to_string_lossy().into_owned() },
+            text: if event.text.is_null() {
+                String::new()
+            } else {
+                unsafe { CStr::from_ptr(event.text).to_string_lossy().into_owned() }
+            },
         }
     }
 }
@@ -397,7 +441,7 @@ impl NappGUIEventParams for TableSelectEvent {
             Some(rows)
         }
         TableSelectEvent {
-            select: array_usize(event.sel).unwrap(),
+            select: array_usize(event.sel).unwrap_or_default(),
         }
     }
 }
@@ -409,7 +453,7 @@ pub struct TableCellEvent {
     /// Text alignment.
     pub align: Align,
     /// Icon.
-    pub icon: Image,
+    pub icon: Option<Image>,
 }
 
 impl NappGUIEventParams for TableCellEvent {
@@ -418,24 +462,17 @@ impl NappGUIEventParams for TableCellEvent {
 
     fn from(event: &Self::CType) -> TableCellEvent {
         TableCellEvent {
-            text: unsafe { CStr::from_ptr(event.text).to_string_lossy().into_owned() },
+            text: if event.text.is_null() {
+                String::new()
+            } else {
+                unsafe { CStr::from_ptr(event.text).to_string_lossy().into_owned() }
+            },
             align: Align::try_from(event.align).unwrap(),
-            icon: unsafe { Image::from_raw_cloned(event.icon) },
-        }
-    }
-}
-
-impl NappGUIEventResult for TableCellEvent {
-    type CType = EvTbCell;
-    const TYPE: &'static CStr = c"EvTbCell";
-
-    fn to(&self) -> Self::CType {
-        let text = CString::new(self.text.as_str()).unwrap();
-        let icon = self.icon.clone();
-        nappgui_sys::EvTbCell {
-            text: text.as_ptr(),
-            align: self.align as _,
-            icon: icon.as_ptr(),
+            icon: if event.icon.is_null() {
+                None
+            } else {
+                Some(unsafe { Image::from_raw_cloned(event.icon) })
+            },
         }
     }
 }
@@ -468,15 +505,17 @@ impl NappGUIEventResult for TextFilterEvent {
         use std::ffi::c_char;
         fn c_char_array<const N: usize>(text: &str) -> [c_char; N] {
             let mut result = [0 as c_char; N];
+            let max_bytes = N.saturating_sub(1);
 
-            let length = text
-                .char_indices()
-                .map(|(idx, _)| idx)
-                .take_while(|&idx| idx <= N)
-                .last()
-                .unwrap_or(0);
-
-            let count = if text.len() <= N { text.len() } else { length };
+            let count = if text.len() <= max_bytes {
+                text.len()
+            } else {
+                text.char_indices()
+                    .map(|(idx, _)| idx)
+                    .take_while(|&idx| idx <= max_bytes)
+                    .last()
+                    .unwrap_or(0)
+            };
 
             unsafe {
                 std::ptr::copy_nonoverlapping(
@@ -527,40 +566,40 @@ impl NappGUIEventResult for u32 {
     }
 }
 
-/// The params of table on_data handler.
+/// Parameters passed to a [`TableView::set_on_data_handler`](crate::gui::TableView::set_on_data_handler) callback.
 pub enum TableDataParams {
-    /// Number of children of a node, or roots when None.
+    /// Query the number of children for a tree node (`None` for root nodes).
     TableNChildren(Option<TableNode>),
-    /// Information about a child of a parent (None for roots).
+    /// Query metadata for the `index`-th child of `parent` (`None` for roots).
     TableNodeInfo {
-        /// Parent identity, or None for a root node.
+        /// Parent node identity, or `None` for a root node.
         parent: Option<TableNode>,
-        /// Zero-based child index within the parent.
+        /// Zero-based child index within `parent`.
         index: u32,
     },
-    /// Beginning of a visible batch of cells.
+    /// Beginning of a visible cell drawing batch (`ekGUI_EVENT_TBL_BEGIN`).
     TableBegin(TablebRectEvent),
-    /// End of the batch.
+    /// End of the visible cell drawing batch (`ekGUI_EVENT_TBL_END`).
     TableEnd,
-
-    /// Column index.
+    /// Query the total number of rows (`ekGUI_EVENT_TBL_NROWS`).
+    ///
+    /// Note: despite the legacy variant name `TableNCols`, NAppGUI maps this to `ekGUI_EVENT_TBL_NROWS`.
     TableNCols,
-    /// Row index.
+    /// Query the content for a specific cell (`ekGUI_EVENT_TBL_CELL`).
     TableCell(TablePositionEvent),
 }
 
-/// The result of table on_data handler.
+/// Result returned from a [`TableView::set_on_data_handler`](crate::gui::TableView::set_on_data_handler) callback.
 pub enum TableDataResult {
-    /// Child count for TableNChildren.
+    /// Number of children for [`TableDataParams::TableNChildren`].
     TableNChildren(u32),
-    /// Information for TableNodeInfo.
+    /// Node metadata for [`TableDataParams::TableNodeInfo`].
     TableNodeInfo(TableNodeInfo),
     /// Notification consumed; no result expected.
     None,
-
-    /// The text of the cell.
+    /// Total row count for [`TableDataParams::TableNCols`] (`ekGUI_EVENT_TBL_NROWS`).
     TableNCols(u32),
-    /// The align of the cell.
+    /// Cell text, alignment, and optional icon for [`TableDataParams::TableCell`].
     TableCell(TableCellEvent),
 }
 

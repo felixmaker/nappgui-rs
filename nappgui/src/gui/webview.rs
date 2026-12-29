@@ -12,12 +12,15 @@ pub(crate) struct WebViewProps {
 define_object!(WebView, WebViewInner, WebView, WebViewProps);
 
 impl WebView {
-    /// Create a Web View.
+    /// Creates an embedded browser control (`webview_create`).
+    ///
+    /// Uses WebView2 on Windows (MSVC), `WKWebView` on macOS, and dynamically loads
+    /// WebKitGTK (`libwebkit2gtk-4.1.so.0` / `4.0.so.37` / `3.0.so.25`) on Linux.
     pub fn new() -> Self {
         unsafe { Self::from_raw(webview_create()) }
     }
 
-    /// Set an event handler for keyboard focus.
+    /// Sets the keyboard focus change handler (`webview_OnFocus`).
     pub fn set_on_focus_handler<F>(&self, handler: F)
     where
         F: Fn(&bool) + 'static,
@@ -27,24 +30,24 @@ impl WebView {
         unsafe { webview_OnFocus(self.as_ptr(), listener) }
     }
 
-    /// Sets the default size of the view.
+    /// Sets the default size of the web view (`webview_size`).
     pub fn set_size(&self, width: f32, height: f32) {
         let size = nappgui_sys::S2Df { width, height };
         unsafe { webview_size(self.as_ptr(), size) }
     }
 
-    /// Loads a URL in the web view.
+    /// Navigates to the specified URL (`webview_navigate`).
     pub fn navigate(&self, url: &str) {
         let url = std::ffi::CString::new(url).unwrap();
         unsafe { webview_navigate(self.as_ptr(), url.as_ptr()) }
     }
 
-    /// Go back to the previous page in the browser stack.
+    /// Navigates back to the previous page in history (`webview_back`).
     pub fn back(&self) {
         unsafe { webview_back(self.as_ptr()) }
     }
 
-    /// Moves to the next page in the browser stack.
+    /// Navigates forward to the next page in history (`webview_forward`).
     pub fn forward(&self) {
         unsafe { webview_forward(self.as_ptr()) }
     }

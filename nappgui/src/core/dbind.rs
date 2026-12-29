@@ -139,7 +139,7 @@ impl DBindStruct {
                 )
             };
 
-            let _ = convert_dbindst_t_to_nappgui_result(result); // Todo!!
+            convert_dbindst_t_to_nappgui_result(result)?;
 
             if let Some((min, max)) = &field.range {
                 unsafe { nappgui_sys::dbind_range_imp(struct_type, field.name.as_ptr(), min.as_ptr(), max.as_ptr()) }

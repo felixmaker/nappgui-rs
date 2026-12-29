@@ -12,12 +12,12 @@ const LABEL_07: &str = "Mouse sensitive label";
 fn width_popup(layout: &Layout) -> PopUp {
     let popup = PopUp::new();
     let layout = layout.clone();
-    popup.add_element("Natural");
-    popup.add_element("100px");
-    popup.add_element("200px");
-    popup.add_element("300px");
-    popup.add_element("400px");
-    popup.on_select(move |params| {
+    popup.add_element("Natural", None);
+    popup.add_element("100px", None);
+    popup.add_element("200px", None);
+    popup.add_element("300px", None);
+    popup.add_element("400px", None);
+    popup.set_on_select_handler(move |params| {
         let width = match params.index {
             0 => 0,
             1 => 100,
@@ -26,7 +26,7 @@ fn width_popup(layout: &Layout) -> PopUp {
             4 => 400,
             _ => 0,
         };
-        layout.horizontal_size(0, width as _);
+        layout.set_horizontal_size(0, width as _);
         layout.update();
     });
     popup
@@ -36,29 +36,35 @@ fn labels(multiline: bool) -> Panel {
     let panel = Panel::new();
     let layout = Layout::new(1, 7);
     let popup = width_popup(&layout);
-    let label1 = Label::new(LABEL_01);
-    let label2 = Label::new(LABEL_02);
-    let label3 = Label::new(LABEL_03);
-    let label4 = Label::new(LABEL_04);
-    let label5 = Label::new(LABEL_05);
-    let label6 = Label::new(LABEL_06);
-    label1.multiline(multiline);
-    label2.multiline(multiline);
-    label3.multiline(multiline);
-    label4.multiline(multiline);
-    label5.multiline(multiline);
-    label6.multiline(multiline);
+    let label1 = Label::new();
+    label1.set_text(LABEL_01);
+    let label2 = Label::new();
+    label2.set_text(LABEL_02);
+    let label3 = Label::new();
+    label3.set_text(LABEL_03);
+    let label4 = Label::new();
+    label4.set_text(LABEL_04);
+    let label5 = Label::new();
+    label5.set_text(LABEL_05);
+    let label6 = Label::new();
+    label6.set_text(LABEL_06);
+    label1.set_multiline(multiline);
+    label2.set_multiline(multiline);
+    label3.set_multiline(multiline);
+    label4.set_multiline(multiline);
+    label5.set_multiline(multiline);
+    label6.set_multiline(multiline);
 
-    layout.set(0, 0, popup);
-    layout.set(0, 1, label1);
-    layout.set(0, 2, label2);
-    layout.set(0, 3, label3);
-    layout.set(0, 4, label4);
-    layout.set(0, 5, label5);
-    layout.set(0, 6, label6);
+    layout.set_control(0, 0, popup);
+    layout.set_control(0, 1, label1);
+    layout.set_control(0, 2, label2);
+    layout.set_control(0, 3, label3);
+    layout.set_control(0, 4, label4);
+    layout.set_control(0, 5, label5);
+    layout.set_control(0, 6, label6);
 
-    layout.vertical_margin(0, 5f32);
-    panel.layout(layout);
+    layout.set_vertical_margin(0, 5f32);
+    panel.add_layout(layout);
     panel
 }
 
@@ -73,59 +79,48 @@ pub fn labels_multi_line() -> Panel {
 pub fn labels_mouse_over() -> Panel {
     let panel = Panel::new();
     let layout = Layout::new(1, 5);
-    let font_style = FontStyle {
-        is_normal: true,
-        is_pixels: true,
-        ..Default::default()
-    };
+    let font_style = FontStyle::Normal;
     let font = Font::system(20f32, font_style);
 
-    let label1 = Label::new(LABEL_07);
-    let label2 = Label::new(LABEL_07);
-    let label3 = Label::new(LABEL_07);
-    let label4 = Label::new(LABEL_07);
-    let label5 = Label::new(LABEL_07);
+    let label1 = Label::new();
+    label1.set_text(LABEL_07);
+    let label2 = Label::new();
+    label2.set_text(LABEL_07);
+    let label3 = Label::new();
+    label3.set_text(LABEL_07);
+    let label4 = Label::new();
+    label4.set_text(LABEL_07);
+    let label5 = Label::new();
+    label5.set_text(LABEL_07);
 
-    label1.font(&font);
-    label2.font(&font);
-    label3.font(&font);
-    label4.font(&font);
-    label5.font(&font);
+    label1.set_font(&font);
+    label2.set_font(&font);
+    label3.set_font(&font);
+    label4.set_font(&font);
+    label5.set_font(&font);
 
     let color_red = Color::red(255);
     let color_blue = Color::blue(255);
 
-    label1.color_over(color_red);
-    label2.color_over(color_red);
-    label3.color_over(color_red);
-    label4.color_over(color_red);
-    label5.color_over(color_red);
+    label1.set_color_over(color_red);
+    label2.set_color_over(color_red);
+    label3.set_color_over(color_red);
+    label4.set_color_over(color_red);
+    label5.set_color_over(color_red);
 
-    label1.style_over(FontStyle {
-        is_bold: true,
-        ..Default::default()
-    });
-    label2.style_over(FontStyle {
-        is_italic: true,
-        ..Default::default()
-    });
-    label3.style_over(FontStyle {
-        is_strike_out: true,
-        ..Default::default()
-    });
-    label4.style_over(FontStyle {
-        is_underlined: true,
-        ..Default::default()
-    });
+    label1.set_style_over(FontStyle::Bold);
+    label2.set_style_over(FontStyle::Italic);
+    label3.set_style_over(FontStyle::StrikeOut);
+    label4.set_style_over(FontStyle::Underlined);
 
-    label5.background_color_over(color_blue);
+    label5.set_background_color_over(color_blue);
 
-    layout.set(0, 0, label1);
-    layout.set(0, 1, label2);
-    layout.set(0, 2, label3);
-    layout.set(0, 3, label4);
-    layout.set(0, 4, label5);
+    layout.set_control(0, 0, label1);
+    layout.set_control(0, 1, label2);
+    layout.set_control(0, 2, label3);
+    layout.set_control(0, 3, label4);
+    layout.set_control(0, 4, label5);
 
-    panel.layout(layout);
+    panel.add_layout(layout);
     panel
 }

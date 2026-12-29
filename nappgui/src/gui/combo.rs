@@ -1,13 +1,24 @@
 use std::rc::Rc;
 
 use crate::{
-    draw_2d::{Color, Image}, gui::{
-        Callback, define_object, event::{ButtonEvent, TextEvent, TextFilterEvent}, listener,
-    }, types::{Align, FontStyle},
+    core::Mask,
+    draw_2d::{Color, Image},
+    gui::{
+        define_object,
+        event::{ButtonEvent, TextEvent, TextFilterEvent},
+        listener, Callback,
+    },
+    types::{Align, FontStyle},
 };
 
 use nappgui_sys::{
-    combo_OnChange, combo_OnFilter, combo_OnFocus, combo_OnSelect, combo_add_elem, combo_align, combo_autoselect, combo_bgcolor, combo_bgcolor_focus, combo_clear, combo_color, combo_color_focus, combo_copy, combo_count, combo_create, combo_cut, combo_del_elem, combo_editable, combo_get_image, combo_get_selected, combo_get_text, combo_ins_elem, combo_list_height, combo_passmode, combo_paste, combo_phcolor, combo_phstyle, combo_phtext, combo_select, combo_selected, combo_set_elem, combo_text, combo_tooltip, combo_width,
+    combo_OnChange, combo_OnFilter, combo_OnFocus, combo_OnSelect, combo_add_elem, combo_align,
+    combo_autoselect, combo_bgcolor, combo_bgcolor_focus, combo_clear, combo_color,
+    combo_color_focus, combo_copy, combo_count, combo_create, combo_cut, combo_del_elem,
+    combo_editable, combo_get_image, combo_get_mask, combo_get_selected, combo_get_text,
+    combo_ins_elem, combo_list_height, combo_mask, combo_passmode, combo_paste, combo_phcolor,
+    combo_phstyle, combo_phtext, combo_select, combo_selected, combo_set_elem, combo_text,
+    combo_tooltip, combo_width,
 };
 
 #[derive(Default)]
@@ -89,6 +100,24 @@ impl Combo {
     /// Activate the password mode, which will hide the typed characters.
     pub fn set_passmode(&self, passmode: bool) {
         unsafe { combo_passmode(self.as_ptr(), passmode as _) }
+    }
+
+    /// Assigns a text input mask to the combo control, or removes it when `None` (`combo_mask`).
+    ///
+    /// See [`Mask`] and <https://www.nappgui.com/en/core/mask.html>.
+    pub fn set_mask(&self, mask: Option<&Mask>) {
+        let ptr = mask.map_or(std::ptr::null(), Mask::as_ptr);
+        unsafe { combo_mask(self.as_ptr(), ptr) }
+    }
+
+    /// Returns a handle to the mask assigned to this combo control, if any (`combo_get_mask`).
+    pub fn mask(&self) -> Option<Mask> {
+        let ptr = unsafe { combo_get_mask(self.as_ptr()) };
+        if ptr.is_null() {
+            None
+        } else {
+            Some(Mask::from_raw(unsafe { nappgui_sys::mask_copy(ptr) }))
+        }
     }
 
     /// Enable or disable editing in the control.
@@ -226,6 +255,9 @@ impl Combo {
     /// Gets the text of a combo element.
     pub fn text(&self, index: u32) -> String {
         let text = unsafe { combo_get_text(self.as_ptr(), index) };
+        if text.is_null() {
+            return String::new();
+        }
         let text = unsafe { std::ffi::CStr::from_ptr(text) };
         text.to_string_lossy().into_owned()
     }

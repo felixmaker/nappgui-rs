@@ -55,6 +55,8 @@ pub enum NappguiErrorKind {
     DbindTypeUsed,
     /// The size of an alias type does not match that of the original type.
     DbindAliasSize,
+    /// The data type is not registered in DBind.
+    DbindTypeUnknown,
     /// Undefined error
     UndefinedError,
     /// Undefined enum transmute
@@ -72,7 +74,9 @@ pub enum NappguiErrorKind {
     /// Server error.
     ServerError,
     /// Not implemented.
-    NotImplemented
+    NotImplemented,
+    /// Undefined internet error.
+    IUnDef,
 }
 
 impl NappguiError {
@@ -100,6 +104,7 @@ impl NappguiError {
             nappgui_sys::_dbindst_t_ekDBIND_TYPE_EXISTS => NappguiErrorKind::DbindTypeExists,
             nappgui_sys::_dbindst_t_ekDBIND_TYPE_USED => NappguiErrorKind::DbindTypeUsed,
             nappgui_sys::_dbindst_t_ekDBIND_ALIAS_SIZE => NappguiErrorKind::DbindAliasSize,
+            nappgui_sys::_dbindst_t_ekDBIND_TYPE_UNKNOWN => NappguiErrorKind::DbindTypeUnknown,
             _ => NappguiErrorKind::UndefinedError,
         };
         NappguiError::Internal(err_kind)
@@ -113,6 +118,7 @@ impl NappguiError {
             nappgui_sys::_ierror_t_ekISTREAM => NappguiErrorKind::StreamError,
             nappgui_sys::_ierror_t_ekISERVER => NappguiErrorKind::ServerError,
             nappgui_sys::_ierror_t_ekINOIMPL => NappguiErrorKind::NotImplemented,
+            nappgui_sys::_ierror_t_ekIUNDEF => NappguiErrorKind::IUnDef,
             _ => NappguiErrorKind::UndefinedError,
         };
         NappguiError::Internal(err_kind)

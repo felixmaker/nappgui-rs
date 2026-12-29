@@ -38,23 +38,23 @@ impl Drop for LayoutProps {
 }
 
 impl Layout {
-    /// Creates a new layout.
+    /// Creates a new grid layout with `ncols` columns and `nrows` rows (`layout_create`).
     pub fn new(ncols: u32, nrows: u32) -> Self {
         let layout = unsafe { layout_create(ncols, nrows) };
         Self::from_raw(layout)
     }
 
-    /// Gets the number of columns in the layout.
+    /// Returns the number of columns in the layout (`layout_ncols`).
     pub fn ncols(&self) -> u32 {
         unsafe { layout_ncols(self.as_ptr()) }
     }
 
-    /// Gets the number of rows in the layout.
+    /// Returns the number of rows in the layout (`layout_nrows`).
     pub fn nrows(&self) -> u32 {
         unsafe { layout_nrows(self.as_ptr()) }
     }
 
-    /// Gets the control assigned to a cell in the layout.
+    /// Returns the [`Control`] placed in cell `(col, row)`, or `None` if empty (`layout_control`).
     pub fn control(&self, col: u32, row: u32) -> Option<Control> {
         let control = unsafe { layout_control(self.as_ptr(), col, row) };
         if control.is_null() {
@@ -64,11 +64,10 @@ impl Layout {
         }
     }
 
-    /// Insert a control to the layout.
+    /// Places a control or nested layout into cell `(col, row)`.
     ///
     /// # Panics
-    ///
-    /// Panics if col or row is out of bounds.
+    /// Panics if `col >= self.ncols()` or `row >= self.nrows()`.
     pub fn set_control<T>(&self, col: u32, row: u32, control: T)
     where
         T: LayoutControl,
@@ -79,18 +78,15 @@ impl Layout {
         control.insert_in_layout(*self, col, row);
     }
 
-    /// Replaces one Panel in a layout with another.
+    /// Replaces the existing [`Panel`] in cell `(col, row)` with `panel` (`layout_panel_replace`).
     ///
-    /// # Remarks
-    /// In cell (col,row) there must previously exist a panel that will be destroyed,
-    /// without the possibility of recovering it. See Replacing panels.
-    ///
-    /// TODO!
+    /// # Safety
+    /// Cell `(col, row)` must currently contain a [`Panel`]. The previous panel is
+    /// irreversibly destroyed by NAppGUI, so existing handles to it become invalid.
     ///
     /// # Panics
-    ///
-    /// Panics if col or row is out of bounds.
-    pub unsafe fn panel_replace<T>(&self, panel: Panel, col: u32, row: u32) {
+    /// Panics if `col >= self.ncols()` or `row >= self.nrows()`.
+    pub unsafe fn panel_replace(&self, panel: Panel, col: u32, row: u32) {
         assert!(col < self.ncols());
         assert!(row < self.nrows());
 
@@ -105,9 +101,9 @@ impl Layout {
     ///
     /// # Panics
     ///
-    /// Panics if col is out of bounds.
+    /// Panics if col is out of bounds (`col > ncols()`).
     pub fn insert_column(&self, col: u32) {
-        assert!(col < self.ncols());
+        assert!(col <= self.ncols());
 
         unsafe { layout_insert_col(self.as_ptr(), col) };
     }
@@ -120,9 +116,9 @@ impl Layout {
     ///
     /// # Panics
     ///
-    /// Panics if row is out of bounds.
+    /// Panics if row is out of bounds (`row > nrows()`).
     pub fn insert_row(&self, row: u32) {
-        assert!(row < self.nrows());
+        assert!(row <= self.nrows());
 
         unsafe { layout_insert_row(self.as_ptr(), row) };
     }
@@ -203,7 +199,7 @@ impl Layout {
     ///
     /// Panics if col is out of bounds.
     pub fn set_horizontal_margin(&self, col: u32, margin: f32) {
-        assert!(col < self.ncols());
+        assert!(col + 1 < self.ncols());
 
         unsafe { layout_hmargin(self.as_ptr(), col, margin) };
     }
@@ -214,24 +210,27 @@ impl Layout {
     ///
     /// Panics if row is out of bounds.
     pub fn set_vertical_margin(&self, row: u32, margin: f32) {
-        assert!(row < self.nrows());
+        assert!(row + 1 < self.nrows());
 
         unsafe { layout_vmargin(self.as_ptr(), row, margin) };
     }
 
-    /// Set the column to expand horizontally.
+    /// Set the columns to expand horizontally.
     ///
     /// # Remarks
     ///
-    /// cols: The columns to expand horizontally.
-    /// weights: The weights of the columns. len(weights) = len(cols) - 1.
+    /// `cols`: The columns to expand horizontally.
+    /// `weights`: The weights of the columns. `weights.len() == cols.len()`, non-negative, summing to `1.0`.
     pub fn set_horizontal_expand(&self, cols: &[u32], weights: &[f32]) {
-        assert!(cols.len() > 0);
-        assert_eq!(cols.len() - 1, weights.len());
+        assert!(!cols.is_empty());
+        assert_eq!(cols.len(), weights.len());
 
         for col in cols {
             assert!(*col < self.ncols());
         }
+        assert!(weights.iter().all(|w| *w >= 0.0));
+        let sum: f32 = weights.iter().sum();
+        assert!((sum - 1.0).abs() < 1e-3, "expand weights must sum to 1.0 (got {})", sum);
 
         unsafe {
             layout_hexpandn(
@@ -243,18 +242,22 @@ impl Layout {
         };
     }
 
-    /// Set the row that will expand vertically.
+    /// Set the rows that will expand vertically.
     ///
+    /// # Remarks
     ///
-    /// rows: The rows to expand vertically.
-    /// weights: The weights of the rows. len(weights) = len(rows) - 1.
+    /// `rows`: The rows to expand vertically.
+    /// `weights`: The weights of the rows. `weights.len() == rows.len()`, non-negative, summing to `1.0`.
     pub fn set_vertical_expand(&self, rows: &[u32], weights: &[f32]) {
-        assert!(rows.len() > 0);
-        assert_eq!(rows.len() - 1, weights.len());
+        assert!(!rows.is_empty());
+        assert_eq!(rows.len(), weights.len());
 
         for row in rows {
             assert!(*row < self.nrows());
         }
+        assert!(weights.iter().all(|w| *w >= 0.0));
+        let sum: f32 = weights.iter().sum();
+        assert!((sum - 1.0).abs() < 1e-3, "expand weights must sum to 1.0 (got {})", sum);
 
         unsafe {
             layout_vexpandn(
@@ -344,6 +347,10 @@ impl Layout {
     pub fn dbind(&self, ty: &str) {
         let ty = CString::new(ty).unwrap();
         self.inner(|inner| {
+            assert!(
+                inner.props.object_type.borrow().is_none(),
+                "Layout::dbind called on an already data-bound layout"
+            );
             dbind_struct(&ty, |obj| unsafe {
                 layout_dbind_imp(
                     inner.ptr.get(),
@@ -444,6 +451,7 @@ impl_layout!(Progress, layout_progress);
 impl_layout!(Slider, layout_slider);
 impl_layout!(SplitView, layout_splitview);
 impl_layout!(TableView, layout_tableview);
+impl_layout!(DateView, layout_dateview);
 impl_layout!(TextView, layout_textview);
 impl_layout!(UpDown, layout_updown);
 impl_layout!(View, layout_view);
@@ -453,6 +461,28 @@ impl_layout!(Tabs, layout_tabs);
 impl_layout!(Line, layout_line);
 
 impl Layout {
+    /// Get a `DateView` from a cell (`layout_get_dateview`).
+    pub fn dateview(&self, col: u32, row: u32) -> Option<DateView> {
+        assert!(col < self.ncols() && row < self.nrows());
+        let p = unsafe { nappgui_sys::layout_get_dateview(self.as_ptr(), col, row) };
+        if p.is_null() {
+            None
+        } else {
+            Some(DateView::from_raw(p))
+        }
+    }
+    /// Get a `DateView` through the `Cell` interface (`cell_dateview`).
+    pub fn cell_dateview(&self, col: u32, row: u32) -> Option<DateView> {
+        assert!(col < self.ncols() && row < self.nrows());
+        let p = unsafe {
+            nappgui_sys::cell_dateview(nappgui_sys::layout_cell(self.as_ptr(), col, row))
+        };
+        if p.is_null() {
+            None
+        } else {
+            Some(DateView::from_raw(p))
+        }
+    }
     /// Get tabs from a cell (layout_get_tabs).
     pub fn tabs(&self, col: u32, row: u32) -> Option<Tabs> {
         assert!(col < self.ncols() && row < self.nrows());

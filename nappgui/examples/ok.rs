@@ -27,22 +27,6 @@ impl AppHandler for App {
 
         global_menu.add_item(item);
 
-        let global_menu2 = Menu::new();
-
-        let menu = Menu::new();
-        let item = MenuItem::new();
-        item.set_text("Edit2");
-        item.on_click(|params| println!("{} is clicked!", params.text));
-        menu.add_item(item);
-        let item = MenuItem::new();
-        item.set_text("Exit2");
-        menu.add_item(item);
-        let item = MenuItem::new();
-        item.set_text("File2");
-        item.set_submenu(menu);
-
-        global_menu2.add_item(item);
-
         layout.set_control(0, 1, button);
         layout.set_control(0, 2, text);
         layout.set_horizontal_size(0, 250.0);
@@ -57,7 +41,6 @@ impl AppHandler for App {
         window.set_panel(panel);
         window.set_title("Hello, World!");
         window.set_menubar(global_menu);
-        window.set_menubar(global_menu2);
         window.set_origin(500.0, 200.0);
         window.set_on_close_handler(|_| finish());
 

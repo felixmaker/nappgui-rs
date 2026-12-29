@@ -57,18 +57,23 @@ extern "C" fn on_notify(_: *mut std::ffi::c_void, e: *mut nappgui_sys::Event) {
             match nappgui_sys::event_type(e) {
                 1 => {
                     let p = nappgui_sys::event_params_imp(e, c"char_t".as_ptr());
-                    GuiNotification::Language(
-                        CStr::from_ptr(p.cast()).to_string_lossy().into_owned(),
-                    )
+                    let lang = if p.is_null() {
+                        String::new()
+                    } else {
+                        CStr::from_ptr(p.cast()).to_string_lossy().into_owned()
+                    };
+                    GuiNotification::Language(lang)
                 }
-                2 => GuiNotification::WindowDestroyed(nappgui_sys::event_params_imp(
-                    e,
-                    c"Window".as_ptr(),
-                ) as usize),
-                3 => GuiNotification::MenuDestroyed(nappgui_sys::event_params_imp(
-                    e,
-                    c"Menu".as_ptr(),
-                ) as usize),
+                2 => {
+                    let id = nappgui_sys::event_params_imp(e, c"Window".as_ptr()) as usize;
+                    crate::gui::global_object_remove(id);
+                    GuiNotification::WindowDestroyed(id)
+                }
+                3 => {
+                    let id = nappgui_sys::event_params_imp(e, c"Menu".as_ptr()) as usize;
+                    crate::gui::global_object_remove(id);
+                    GuiNotification::MenuDestroyed(id)
+                }
                 n => GuiNotification::Other(n),
             }
         };
@@ -258,7 +263,12 @@ pub fn gui_link_color() -> Color {
     Color::new(unsafe { nappgui_sys::gui_link_color() })
 }
 
-/// Get the current border theme color (gui_border_color).
+/// Get the current border theme color (`gui_border_color`).
 pub fn gui_border_color() -> Color {
     Color::new(unsafe { nappgui_sys::gui_border_color() })
+}
+
+/// Get the current system accent color (`gui_accent_color`).
+pub fn gui_accent_color() -> Color {
+    Color::new(unsafe { nappgui_sys::gui_accent_color() })
 }

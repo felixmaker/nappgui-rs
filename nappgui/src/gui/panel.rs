@@ -16,19 +16,19 @@ pub(crate) struct PanelProps {
 define_object!(Panel, PanelInner, Panel, PanelProps);
 
 impl Panel {
-    /// Create a panel.
+    /// Creates an empty panel without scrollbars or border (`panel_create`).
     pub fn new() -> Self {
         unsafe { Self::from_raw(panel_create()) }
     }
 
-    /// Create a panel with scroll bars.
+    /// Creates a panel with optional horizontal and vertical scrollbars (`panel_scroll`).
     pub fn new_scroll(hscroll: bool, vscroll: bool) -> Self {
         let panel = unsafe { Self::from_raw(panel_scroll(hscroll as _, vscroll as _)) };
         panel.inner(|inner| inner.props.scroll.set(hscroll || vscroll));
         panel
     }
 
-    /// Create a fully configurable panel.
+    /// Creates a panel with configurable scrollbars and border (`panel_custom`).
     pub fn new_custom(hscroll: bool, vscroll: bool, border: bool) -> Self {
         let panel =
             unsafe { Self::from_raw(panel_custom(hscroll as _, vscroll as _, border as _)) };
@@ -36,49 +36,46 @@ impl Panel {
         panel
     }
 
-    /// Sets the default size of the visible area of a panel.
+    /// Sets the default visible area size of the panel (`panel_size`).
     pub fn set_size(&self, width: f32, height: f32) {
         let size = nappgui_sys::S2Df { width, height };
         unsafe { panel_size(self.as_ptr(), size) }
     }
 
-    /// Add a layout to a panel.
+    /// Adds a [`Layout`] to the panel and returns its zero-based index (`panel_layout`).
     ///
-    /// # Remarks
-    /// A panel can have multiple layouts. The first layout added is the visible layout.
-    /// You may use set_visible_layout to switch visible layout.
+    /// A panel may hold multiple layouts; the first added layout is initially active.
+    /// Switch active layouts with [`Panel::set_visible_layout`].
     pub fn add_layout(&self, layout: Layout) -> u32 {
         let result = unsafe { panel_layout(self.as_ptr(), layout.as_ptr()) };
         self.inner(|inner| inner.props.layouts.borrow_mut().push(layout));
         result
     }
 
-    /// Get a layout of a panel.
+    /// Returns a previously added layout at `index`, if present in this wrapper's cache.
+    ///
+    /// Note: layouts added solely from C are not tracked here.
     pub fn layout(&self, index: u32) -> Option<Layout> {
         self.inner(|inner| inner.props.layouts.borrow().get(index as usize).cloned())?
     }
 
-    /// Set the active layout inside the panel.
+    /// Selects the active layout inside the panel (`panel_visible_layout`).
     ///
-    /// # Remarks
-    /// To make the change effective, you have to call panel_update.
+    /// Call [`Panel::update`] to apply the change to the parent window.
     pub fn set_visible_layout(&self, index: u32) {
         unsafe { panel_visible_layout(self.as_ptr(), index as _) }
     }
 
-    /// Update the window that contains the panel.
+    /// Recalculates and updates the window containing this panel (`panel_update`).
     ///
-    /// # Remarks
-    /// It is equivalent to calling window_update.
+    /// Equivalent to calling `window.update()`.
     pub fn update(&self) {
         unsafe { panel_update(self.as_ptr()) }
     }
 
-    /// Gets the dimensions of the visible area of the panel.
+    /// Returns the visible viewport rectangle as `((x, y), (width, height))` (`panel_viewport`).
     ///
-    /// # Remarks
-    /// It returns the position and size of the visible area of the panel.
-    /// If the panel does not have scroll bars, it will return ((0.0, 0.0), (0.0, 0.0)).
+    /// For panels without scrollbars, returns `((0.0, 0.0), (0.0, 0.0))`.
     pub fn viewport(&self) -> ((f32, f32), (f32, f32)) {
         let mut position = nappgui_sys::V2Df { x: 0.0, y: 0.0 };
         let mut size = nappgui_sys::S2Df {
@@ -91,15 +88,15 @@ impl Panel {
 }
 
 impl Panel {
-    /// Choose whether each scrollable axis may shrink (panel_scroll_mode).
+    /// Configures whether each scrollable axis may shrink below its natural size (`panel_scroll_mode`).
     pub fn set_scroll_mode(&self, horizontal: bool, vertical: bool) {
         unsafe { nappgui_sys::panel_scroll_mode(self.as_ptr(), horizontal as _, vertical as _) }
     }
-    /// Transfer native user data to this panel (panel_data).
+    /// Transfers native user data ownership to this panel (`panel_data_imp`).
     ///
     /// # Safety
-    /// Call once with a valid allocation and matching destructor. NAppGUI owns it
-    /// afterwards. The destructor must not unwind across the C boundary.
+    /// Call at most once with a valid allocation and matching `destroy` callback.
+    /// NAppGUI takes ownership afterwards, and `destroy` must not unwind across C.
     pub unsafe fn set_data_raw(
         &self,
         data: *mut std::ffi::c_void,
@@ -108,7 +105,7 @@ impl Panel {
         let mut data = data;
         unsafe { nappgui_sys::panel_data_imp(self.as_ptr(), &mut data, destroy) }
     }
-    /// Borrow the native user-data pointer (panel_get_data). The panel owns it.
+    /// Borrows the native user-data pointer owned by this panel (`panel_get_data_imp`).
     pub fn data_raw(&self) -> *mut std::ffi::c_void {
         unsafe { nappgui_sys::panel_get_data_imp(self.as_ptr()) }
     }

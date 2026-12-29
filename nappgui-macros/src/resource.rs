@@ -115,8 +115,13 @@ impl Resource {
                 .split_once(char::is_whitespace)
                 .expect(&format!("Unable to get id and message in line {}!", line));
             let uid = line.0.to_uppercase();
-            // support message with ""
-            let message = line.1.trim().trim_matches('"').to_string();
+            // support message with single outer ""
+            let msg = line.1.trim();
+            let message = msg
+                .strip_prefix('"')
+                .and_then(|s| s.strip_suffix('"'))
+                .unwrap_or(msg)
+                .to_string();
             self.push(&uid, locale, ResourceData::Message(message));
         }
     }
@@ -125,7 +130,10 @@ impl Resource {
         assert!(file.is_file());
 
         let name = file.file_name().unwrap().to_string_lossy().to_string();
-        let extension = file.extension().unwrap().to_string_lossy().to_string();
+        let extension = file
+            .extension()
+            .map(|e| e.to_string_lossy().to_string())
+            .unwrap_or_default();
         match extension.as_ref() {
             "msg" => {
                 let text = std::fs::read_to_string(file).expect("Unable to read messages");
@@ -185,11 +193,11 @@ fn generate_static_object(uid: &str, locale: &str, data: &ResourceData) -> Strin
     };
     match data {
         ResourceData::Message(message) => {
-            format!("static {}_{}TEXT: &'static str = \"{}\";", uid, locale, message)
+            format!("static {}_{}TEXT: &'static str = {:?};", uid, locale, message)
         }
         ResourceData::Bytes(path) | ResourceData::File(path) => {
             format!(
-                "static {}_{}DATA: &'static [u8] = include_bytes!(\"{}\");",
+                "static {}_{}DATA: &'static [u8] = include_bytes!({:?});",
                 uid,
                 locale,
                 std::path::absolute(path)
@@ -243,7 +251,9 @@ fn generate_code(resource: &Resource) -> String {
         resource.rid
     ));
     code.push("#[allow(unused)]".to_owned());
-    code.push("let locale = unsafe { std::ffi::CStr::from_ptr(locale).to_str().unwrap() };".to_owned());
+    code.push(
+        "let locale = if locale.is_null() { \"\" } else { unsafe { std::ffi::CStr::from_ptr(locale).to_str().unwrap_or(\"\") } };".to_owned(),
+    );
     code.push(format!(
         "let mut respack = nappgui::core::ResPack::new_embedded(\"{}\");",
         resource.rid
@@ -253,16 +263,20 @@ fn generate_code(resource: &Resource) -> String {
         if locale == DEFAULT {
             continue;
         }
-        code.push(format!("if locale == \"{}\" {{", locale));
+        code.push(format!("if locale.eq_ignore_ascii_case(\"{}\") {{", locale));
         for uid in resource.uids_ordered.iter() {
             let id = resource.get_id(uid).unwrap();
-            let locale = if resource.resource[id].contains_key(locale) {
-                locale
-            } else {
+            let chosen = if resource.resource[id].contains_key(locale) {
+                locale.as_str()
+            } else if resource.resource[id].contains_key(DEFAULT) {
                 DEFAULT
+            } else if let Some(first) = resource.resource[id].keys().next() {
+                first.as_str()
+            } else {
+                continue;
             };
-            let data = &resource.resource[id][locale];
-            code.push(generate_add_resource(uid, locale, data))
+            let data = &resource.resource[id][chosen];
+            code.push(generate_add_resource(uid, chosen, data))
         }
         code.push("return respack.as_ptr()".to_owned());
         code.push("}".to_owned());
@@ -270,8 +284,11 @@ fn generate_code(resource: &Resource) -> String {
 
     for uid in resource.uids_ordered.iter() {
         let id = resource.get_id(uid).unwrap();
-        let data = &resource.resource[id][DEFAULT];
-        code.push(generate_add_resource(uid, DEFAULT, data));
+        if let Some(data) = resource.resource[id].get(DEFAULT) {
+            code.push(generate_add_resource(uid, DEFAULT, data));
+        } else if let Some((fallback_locale, data)) = resource.resource[id].iter().next() {
+            code.push(generate_add_resource(uid, fallback_locale, data));
+        }
     }
 
     code.push("respack.as_ptr()".to_owned());

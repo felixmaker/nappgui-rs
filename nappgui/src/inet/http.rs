@@ -64,7 +64,7 @@ impl Request {
     /// * `index` - Cookie index (less than `cookies_size`).
     ///
     /// # Remarks
-    /// Call before cookies_reload.
+    /// Call after `cookies_reload`.
     pub fn cookie_name(&self, index: u32) -> &str {
         unsafe {
             let ptr = nappgui_sys::http_cookie_name(self.inner, index);
@@ -82,7 +82,7 @@ impl Request {
     /// * `index` - Cookie index (less than `cookies_size`).
     ///
     /// # Remarks
-    /// Call before cookies_reload.
+    /// Call after `cookies_reload`.
     pub fn cookie_value(&self, index: u32) -> &str {
         unsafe {
             let ptr = nappgui_sys::http_cookie_value(self.inner, index);
@@ -103,7 +103,7 @@ impl Request {
     /// Cookie value or empty string if the cookie does not exist.
     ///
     /// # Remarks
-    /// Call before cookies_reload.
+    /// Call after `cookies_reload`.
     pub fn cookie_search(&self, name: &str) -> &str {
         let name = CString::new(name).unwrap();
         unsafe {
@@ -319,7 +319,21 @@ impl Request {
     /// # Returns
     /// `Ok(Vec<u8>)` with the response body bytes, or `Err(NappguiError)` with the cause.
     pub fn response_body(&self) -> Result<Vec<u8>, NappguiError> {
-        todo!()
+        let stm = crate::core::Stream::memory(0);
+        let mut error: nappgui_sys::ierror_t = 0;
+        let ok = unsafe { nappgui_sys::http_response_body(self.inner, stm.inner, &mut error) };
+        if ok == 0 {
+            return Err(NappguiError::from_ierror_t(error));
+        }
+        let len = unsafe { nappgui_sys::stm_bytes_written(stm.inner) };
+        let len_u32 = u32::try_from(len)
+            .map_err(|_| NappguiError::Unknown("response body exceeds u32::MAX".to_owned()))?;
+        let mut buf = vec![0u8; len_u32 as usize];
+        if len_u32 > 0 {
+            let read = unsafe { nappgui_sys::stm_read(stm.inner, buf.as_mut_ptr(), len_u32) };
+            buf.truncate(read as usize);
+        }
+        Ok(buf)
     }
 
     /// Make a direct request for a Web resource.
@@ -330,8 +344,29 @@ impl Request {
     /// # Returns
     /// `Ok((Vec<u8>, u32))` with the response body bytes and the HTTP status code,
     /// or `Err(NappguiError)` with the cause.
-    pub fn dget(_url: &str) -> Result<(Vec<u8>, u32), NappguiError> {
-        todo!()
+    pub fn dget(url: &str) -> Result<(Vec<u8>, u32), NappguiError> {
+        let url = CString::new(url).unwrap();
+        let mut status: u32 = 0;
+        let mut error: nappgui_sys::ierror_t = 0;
+        let mut stm = unsafe { nappgui_sys::http_dget(url.as_ptr(), &mut status, &mut error) };
+        if stm.is_null() {
+            return Err(NappguiError::from_ierror_t(error));
+        }
+        let len = unsafe { nappgui_sys::stm_bytes_written(stm) };
+        let len_u32 = match u32::try_from(len) {
+            Ok(v) => v,
+            Err(_) => {
+                unsafe { nappgui_sys::stm_close(&mut stm) };
+                return Err(NappguiError::Unknown("response body exceeds u32::MAX".to_owned()));
+            }
+        };
+        let mut buf = vec![0u8; len_u32 as usize];
+        if len_u32 > 0 {
+            let read = unsafe { nappgui_sys::stm_read(stm, buf.as_mut_ptr(), len_u32) };
+            buf.truncate(read as usize);
+        }
+        unsafe { nappgui_sys::stm_close(&mut stm) };
+        Ok((buf, status))
     }
 
     /// Checks if a Web resource is available/accessible.

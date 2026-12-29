@@ -19,7 +19,9 @@ impl Clone for Image {
 
 impl Drop for Image {
     fn drop(&mut self) {
-        unsafe { image_destroy(&mut self.as_ptr()) }
+        if !self.0.is_null() {
+            unsafe { image_destroy(&mut self.0) }
+        }
     }
 }
 
@@ -42,15 +44,44 @@ impl Image {
     }
 
     /// Create an image from an array of pixels.
+    ///
+    /// For indexed formats, pass `palette: Some(&colors)`; for non-indexed formats
+    /// pass `palette: None`.
     pub fn from_pixels(
         width: u32,
         height: u32,
         format: pixformat_t,
         data: &[u8],
-        palette: Color,
-        palsize: u32,
+        palette: Option<&[Color]>,
     ) -> Self {
-        let image = unsafe { image_from_pixels(width, height, format, data.as_ptr(), &palette.inner, palsize) };
+        assert_ne!(
+            format,
+            nappgui_sys::_pixformat_t_ekFIMAGE,
+            "Image::from_pixels does not accept ekFIMAGE"
+        );
+        let bpp = unsafe { nappgui_sys::pixbuf_format_bpp(format) } as usize;
+        let pixels = (width as usize)
+            .checked_mul(height as usize)
+            .expect("image dimensions overflow");
+        let required_bytes = pixels
+            .checked_mul(bpp)
+            .expect("image byte size overflow")
+            .div_ceil(8);
+        assert!(
+            data.len() >= required_bytes,
+            "Image::from_pixels data len ({}) is smaller than required ({})",
+            data.len(),
+            required_bytes
+        );
+        let (pal_ptr, pal_len) = match palette {
+            Some(colors) => {
+                let len = u32::try_from(colors.len()).expect("palette size exceeds u32::MAX");
+                (colors.as_ptr().cast::<nappgui_sys::color_t>(), len)
+            }
+            None => (std::ptr::null(), 0),
+        };
+        let image =
+            unsafe { image_from_pixels(width, height, format, data.as_ptr(), pal_ptr, pal_len) };
         unsafe { Image::from_raw(image) }
     }
 
@@ -73,10 +104,19 @@ impl Image {
     }
 
     /// Create an image from a buffer containing the encoded data.
-    pub fn from_data(data: &[u8]) -> Self {
-        let size = data.len();
-        let image = unsafe { image_from_data(data.as_ptr(), size as u32) };
-        unsafe { Image::from_raw(image) }
+    ///
+    /// Returns `None` if `data` is empty, exceeds `u32::MAX`, or cannot be decoded.
+    pub fn from_data(data: &[u8]) -> Option<Self> {
+        if data.is_empty() {
+            return None;
+        }
+        let size = u32::try_from(data.len()).ok()?;
+        let image = unsafe { image_from_data(data.as_ptr(), size) };
+        if image.is_null() {
+            None
+        } else {
+            Some(unsafe { Image::from_raw(image) })
+        }
     }
 
     /// Save an image to disk, using the codec associated with it
@@ -110,14 +150,10 @@ impl Image {
         PixBuf::new(pixbuf)
     }
 
-    /// Change the default codec associated with the image.
+    /// Change the default codec associated with the image (`image_codec`).
     ///
-    /// # Remarks
-    /// The change will take effect the next time we save or write the image. By default, the image retains
-    /// the codec with which it was read. When we create it with image_from_pixels ekJPG codec is assigned
-    /// as default. For images from 2d contexts dctx_image, the default codec is ekPNG. All codecs are supported
-    /// by all graphical APIs, except ekGIF in some versions of Linux. Check the return value if it is imperative
-    /// that your application export images in GIF.
+    /// Note: NAppGUI mutates the image's internal codec field in place even though this
+    /// wrapper takes `&self`. The change takes effect the next time the image is saved or written.
     pub fn codec(&self, codec: codec_t) -> bool {
         unsafe { image_codec(self.as_ptr(), codec) != 0 }
     }
@@ -137,10 +173,13 @@ impl Image {
 
     /// Get the time of an animation sequence.
     ///
-    /// # Remarks
-    /// Only gif format supports animations.
-    pub fn frame_length(&self, index: u32) -> f32 {
-        unsafe { image_frame_length(self.as_ptr(), index) }
+    /// Returns `None` for non-animated images (`num_frames() <= 1`) or if `index >= num_frames()`.
+    pub fn frame_length(&self, index: u32) -> Option<f32> {
+        let n = self.num_frames();
+        if n <= 1 || index >= n {
+            return None;
+        }
+        Some(unsafe { image_frame_length(self.as_ptr(), index) })
     }
 
     /// Create an image by cropping another image.

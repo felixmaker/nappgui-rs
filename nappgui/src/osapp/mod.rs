@@ -1,10 +1,14 @@
+//! Desktop application lifecycle and message loop entry point wrapping NAppGUI's `osapp` library.
+//!
+//! Official docs: <https://nappgui.com/en/osapp/osapp.html>.
+
 use std::ffi::{c_void, CString};
 
 use nappgui_sys::{osapp_finish, osapp_open_url, osmain_imp};
 
 use crate::gui::{Menu, MenuInner, Window, WindowInner, GLOBAL_OBJECTS};
 
-/// Application handler.
+/// Application lifecycle handler passed to [`osmain`].
 pub trait AppHandler {
     /// Create the application. Controls should be created in this function.
     fn create() -> Self;
@@ -44,22 +48,38 @@ where
         if app.is_null() {
             return;
         }
+        unsafe { *obj = std::ptr::null_mut() };
 
-        let mut app = unsafe { Box::from_raw(app) };
         let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            app.destroy();
-            GLOBAL_OBJECTS.with_borrow(|objs| {
+            let mut app = unsafe { Box::from_raw(app) };
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                app.destroy();
+            }));
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                drop(app);
+            }));
+        }));
+
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let (windows, menus) = GLOBAL_OBJECTS.with_borrow(|objs| {
+                let mut windows = Vec::new();
+                let mut menus = Vec::new();
                 for (_, obj) in objs {
                     if let Some(window) = obj.downcast_ref::<WindowInner>() {
-                        let window = Window(window.ptr.get() as _, std::marker::PhantomData);
-                        window.destroy();
+                        windows.push(Window(window.ptr.get() as _, std::marker::PhantomData));
                     }
                     if let Some(menu) = obj.downcast_ref::<MenuInner>() {
-                        let menu = Menu(menu.ptr.get() as _, std::marker::PhantomData);
-                        menu.destroy();
+                        menus.push(Menu(menu.ptr.get() as _, std::marker::PhantomData));
                     }
                 }
+                (windows, menus)
             });
+            for window in windows {
+                window.destroy();
+            }
+            for menu in menus {
+                menu.destroy();
+            }
             GLOBAL_OBJECTS.with_borrow_mut(|objs| objs.clear());
         }));
     }
@@ -72,9 +92,9 @@ where
         if app.is_null() {
             return;
         }
-        unsafe {
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| unsafe {
             (*app).update(prtime, ctime);
-        }
+        }));
     }
 
     unsafe {
@@ -91,7 +111,9 @@ where
     }
 }
 
-/// End a desktop application, destroying the message cycle and the application object.
+/// End a desktop application, stopping the message loop and triggering destruction (`osapp_finish`).
+///
+/// Always returns `true` (the underlying C function `osapp_finish` returns `void`).
 pub fn finish() -> bool {
     unsafe {
         osapp_finish();

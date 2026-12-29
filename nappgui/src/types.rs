@@ -13,7 +13,6 @@ macro_rules! define_enum {
         $( // Outer loop over every enum provided
             $(#[doc = $enum_doc])*
             #[repr(i32)]
-            #[allow(missing_docs)]
             #[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
             pub enum $name {
                 $(
@@ -130,117 +129,229 @@ define_enum! {
 
     /// Keyboard codes.
     pub enum KeyCode {
+        /// Key `Undefined` (`_key_t_ekKEY_UNDEF`).
         Undefined = nappgui_sys::_key_t_ekKEY_UNDEF,
+        /// Key `KeyA` (`_key_t_ekKEY_A`).
         KeyA = nappgui_sys::_key_t_ekKEY_A,
+        /// Key `KeyS` (`_key_t_ekKEY_S`).
         KeyS = nappgui_sys::_key_t_ekKEY_S,
+        /// Key `KeyD` (`_key_t_ekKEY_D`).
         KeyD = nappgui_sys::_key_t_ekKEY_D,
+        /// Key `KeyF` (`_key_t_ekKEY_F`).
         KeyF = nappgui_sys::_key_t_ekKEY_F,
+        /// Key `KeyH` (`_key_t_ekKEY_H`).
         KeyH = nappgui_sys::_key_t_ekKEY_H,
+        /// Key `KeyG` (`_key_t_ekKEY_G`).
         KeyG = nappgui_sys::_key_t_ekKEY_G,
+        /// Key `KeyZ` (`_key_t_ekKEY_Z`).
         KeyZ = nappgui_sys::_key_t_ekKEY_Z,
+        /// Key `KeyX` (`_key_t_ekKEY_X`).
         KeyX = nappgui_sys::_key_t_ekKEY_X,
+        /// Key `KeyC` (`_key_t_ekKEY_C`).
         KeyC = nappgui_sys::_key_t_ekKEY_C,
+        /// Key `KeyV` (`_key_t_ekKEY_V`).
         KeyV = nappgui_sys::_key_t_ekKEY_V,
+        /// Key `Backslash` (`_key_t_ekKEY_BSLASH`).
         Backslash = nappgui_sys::_key_t_ekKEY_BSLASH,
+        /// Key `KeyB` (`_key_t_ekKEY_B`).
         KeyB = nappgui_sys::_key_t_ekKEY_B,
+        /// Key `KeyQ` (`_key_t_ekKEY_Q`).
         KeyQ = nappgui_sys::_key_t_ekKEY_Q,
+        /// Key `KeyW` (`_key_t_ekKEY_W`).
         KeyW = nappgui_sys::_key_t_ekKEY_W,
+        /// Key `KeyE` (`_key_t_ekKEY_E`).
         KeyE = nappgui_sys::_key_t_ekKEY_E,
+        /// Key `KeyR` (`_key_t_ekKEY_R`).
         KeyR = nappgui_sys::_key_t_ekKEY_R,
+        /// Key `KeyY` (`_key_t_ekKEY_Y`).
         KeyY = nappgui_sys::_key_t_ekKEY_Y,
+        /// Key `KeyT` (`_key_t_ekKEY_T`).
         KeyT = nappgui_sys::_key_t_ekKEY_T,
+        /// Key `Digit1` (`_key_t_ekKEY_1`).
         Digit1 = nappgui_sys::_key_t_ekKEY_1,
+        /// Key `Digit2` (`_key_t_ekKEY_2`).
         Digit2 = nappgui_sys::_key_t_ekKEY_2,
+        /// Key `Digit3` (`_key_t_ekKEY_3`).
         Digit3 = nappgui_sys::_key_t_ekKEY_3,
+        /// Key `Digit4` (`_key_t_ekKEY_4`).
         Digit4 = nappgui_sys::_key_t_ekKEY_4,
+        /// Key `Digit6` (`_key_t_ekKEY_6`).
         Digit6 = nappgui_sys::_key_t_ekKEY_6,
+        /// Key `Digit5` (`_key_t_ekKEY_5`).
         Digit5 = nappgui_sys::_key_t_ekKEY_5,
+        /// Key `Digit9` (`_key_t_ekKEY_9`).
         Digit9 = nappgui_sys::_key_t_ekKEY_9,
+        /// Key `Digit7` (`_key_t_ekKEY_7`).
         Digit7 = nappgui_sys::_key_t_ekKEY_7,
+        /// Key `Digit8` (`_key_t_ekKEY_8`).
         Digit8 = nappgui_sys::_key_t_ekKEY_8,
+        /// Key `Digit0` (`_key_t_ekKEY_0`).
         Digit0 = nappgui_sys::_key_t_ekKEY_0,
+        /// Key `RCurlyBrace` (`_key_t_ekKEY_RCURLY`).
         RCurlyBrace = nappgui_sys::_key_t_ekKEY_RCURLY,
+        /// Key `KeyO` (`_key_t_ekKEY_O`).
         KeyO = nappgui_sys::_key_t_ekKEY_O,
+        /// Key `KeyU` (`_key_t_ekKEY_U`).
         KeyU = nappgui_sys::_key_t_ekKEY_U,
+        /// Key `LCurlyBrace` (`_key_t_ekKEY_LCURLY`).
         LCurlyBrace = nappgui_sys::_key_t_ekKEY_LCURLY,
+        /// Key `KeyI` (`_key_t_ekKEY_I`).
         KeyI = nappgui_sys::_key_t_ekKEY_I,
+        /// Key `KeyP` (`_key_t_ekKEY_P`).
         KeyP = nappgui_sys::_key_t_ekKEY_P,
+        /// Key `Enter` (`_key_t_ekKEY_RETURN`).
         Enter = nappgui_sys::_key_t_ekKEY_RETURN,
+        /// Key `KeyL` (`_key_t_ekKEY_L`).
         KeyL = nappgui_sys::_key_t_ekKEY_L,
+        /// Key `KeyJ` (`_key_t_ekKEY_J`).
         KeyJ = nappgui_sys::_key_t_ekKEY_J,
+        /// Key `Semicolon` (`_key_t_ekKEY_SEMICOLON`).
         Semicolon = nappgui_sys::_key_t_ekKEY_SEMICOLON,
+        /// Key `KeyK` (`_key_t_ekKEY_K`).
         KeyK = nappgui_sys::_key_t_ekKEY_K,
+        /// Key `QuestionMark` (`_key_t_ekKEY_QUEST`).
         QuestionMark = nappgui_sys::_key_t_ekKEY_QUEST,
+        /// Key `Comma` (`_key_t_ekKEY_COMMA`).
         Comma = nappgui_sys::_key_t_ekKEY_COMMA,
+        /// Key `Minus` (`_key_t_ekKEY_MINUS`).
         Minus = nappgui_sys::_key_t_ekKEY_MINUS,
+        /// Key `KeyN` (`_key_t_ekKEY_N`).
         KeyN = nappgui_sys::_key_t_ekKEY_N,
+        /// Key `KeyM` (`_key_t_ekKEY_M`).
         KeyM = nappgui_sys::_key_t_ekKEY_M,
+        /// Key `Period` (`_key_t_ekKEY_PERIOD`).
         Period = nappgui_sys::_key_t_ekKEY_PERIOD,
+        /// Key `Tab` (`_key_t_ekKEY_TAB`).
         Tab = nappgui_sys::_key_t_ekKEY_TAB,
+        /// Key `Space` (`_key_t_ekKEY_SPACE`).
         Space = nappgui_sys::_key_t_ekKEY_SPACE,
+        /// Key `GreaterThanLessThan` (`_key_t_ekKEY_GTLT`).
         GreaterThanLessThan = nappgui_sys::_key_t_ekKEY_GTLT,
+        /// Key `Back` (`_key_t_ekKEY_BACK`).
         Back = nappgui_sys::_key_t_ekKEY_BACK,
+        /// Key `Escape` (`_key_t_ekKEY_ESCAPE`).
         Escape = nappgui_sys::_key_t_ekKEY_ESCAPE,
+        /// Key `F17` (`_key_t_ekKEY_F17`).
         F17 = nappgui_sys::_key_t_ekKEY_F17,
+        /// Key `NumpadDecimal` (`_key_t_ekKEY_NUMDECIMAL`).
         NumpadDecimal = nappgui_sys::_key_t_ekKEY_NUMDECIMAL,
+        /// Key `NumpadMultiply` (`_key_t_ekKEY_NUMMULT`).
         NumpadMultiply = nappgui_sys::_key_t_ekKEY_NUMMULT,
+        /// Key `NumpadAdd` (`_key_t_ekKEY_NUMADD`).
         NumpadAdd = nappgui_sys::_key_t_ekKEY_NUMADD,
+        /// Key `NumLock` (`_key_t_ekKEY_NUMLOCK`).
         NumLock = nappgui_sys::_key_t_ekKEY_NUMLOCK,
+        /// Key `NumpadDivide` (`_key_t_ekKEY_NUMDIV`).
         NumpadDivide = nappgui_sys::_key_t_ekKEY_NUMDIV,
+        /// Key `NumpadEnter` (`_key_t_ekKEY_NUMRET`).
         NumpadEnter = nappgui_sys::_key_t_ekKEY_NUMRET,
+        /// Key `NumpadMinus` (`_key_t_ekKEY_NUMMINUS`).
         NumpadMinus = nappgui_sys::_key_t_ekKEY_NUMMINUS,
+        /// Key `F18` (`_key_t_ekKEY_F18`).
         F18 = nappgui_sys::_key_t_ekKEY_F18,
+        /// Key `F19` (`_key_t_ekKEY_F19`).
         F19 = nappgui_sys::_key_t_ekKEY_F19,
+        /// Key `NumpadEqual` (`_key_t_ekKEY_NUMEQUAL`).
         NumpadEqual = nappgui_sys::_key_t_ekKEY_NUMEQUAL,
+        /// Key `Numpad0` (`_key_t_ekKEY_NUM0`).
         Numpad0 = nappgui_sys::_key_t_ekKEY_NUM0,
+        /// Key `Numpad1` (`_key_t_ekKEY_NUM1`).
         Numpad1 = nappgui_sys::_key_t_ekKEY_NUM1,
+        /// Key `Numpad2` (`_key_t_ekKEY_NUM2`).
         Numpad2 = nappgui_sys::_key_t_ekKEY_NUM2,
+        /// Key `Numpad3` (`_key_t_ekKEY_NUM3`).
         Numpad3 = nappgui_sys::_key_t_ekKEY_NUM3,
+        /// Key `Numpad4` (`_key_t_ekKEY_NUM4`).
         Numpad4 = nappgui_sys::_key_t_ekKEY_NUM4,
+        /// Key `Numpad5` (`_key_t_ekKEY_NUM5`).
         Numpad5 = nappgui_sys::_key_t_ekKEY_NUM5,
+        /// Key `Numpad6` (`_key_t_ekKEY_NUM6`).
         Numpad6 = nappgui_sys::_key_t_ekKEY_NUM6,
+        /// Key `Numpad7` (`_key_t_ekKEY_NUM7`).
         Numpad7 = nappgui_sys::_key_t_ekKEY_NUM7,
+        /// Key `Numpad8` (`_key_t_ekKEY_NUM8`).
         Numpad8 = nappgui_sys::_key_t_ekKEY_NUM8,
+        /// Key `Numpad9` (`_key_t_ekKEY_NUM9`).
         Numpad9 = nappgui_sys::_key_t_ekKEY_NUM9,
+        /// Key `F5` (`_key_t_ekKEY_F5`).
         F5 = nappgui_sys::_key_t_ekKEY_F5,
+        /// Key `F6` (`_key_t_ekKEY_F6`).
         F6 = nappgui_sys::_key_t_ekKEY_F6,
+        /// Key `F7` (`_key_t_ekKEY_F7`).
         F7 = nappgui_sys::_key_t_ekKEY_F7,
+        /// Key `F3` (`_key_t_ekKEY_F3`).
         F3 = nappgui_sys::_key_t_ekKEY_F3,
+        /// Key `F8` (`_key_t_ekKEY_F8`).
         F8 = nappgui_sys::_key_t_ekKEY_F8,
+        /// Key `F9` (`_key_t_ekKEY_F9`).
         F9 = nappgui_sys::_key_t_ekKEY_F9,
+        /// Key `F11` (`_key_t_ekKEY_F11`).
         F11 = nappgui_sys::_key_t_ekKEY_F11,
+        /// Key `F13` (`_key_t_ekKEY_F13`).
         F13 = nappgui_sys::_key_t_ekKEY_F13,
+        /// Key `F16` (`_key_t_ekKEY_F16`).
         F16 = nappgui_sys::_key_t_ekKEY_F16,
+        /// Key `F14` (`_key_t_ekKEY_F14`).
         F14 = nappgui_sys::_key_t_ekKEY_F14,
+        /// Key `F10` (`_key_t_ekKEY_F10`).
         F10 = nappgui_sys::_key_t_ekKEY_F10,
+        /// Key `F12` (`_key_t_ekKEY_F12`).
         F12 = nappgui_sys::_key_t_ekKEY_F12,
+        /// Key `F15` (`_key_t_ekKEY_F15`).
         F15 = nappgui_sys::_key_t_ekKEY_F15,
+        /// Key `PageUp` (`_key_t_ekKEY_PAGEUP`).
         PageUp = nappgui_sys::_key_t_ekKEY_PAGEUP,
+        /// Key `Home` (`_key_t_ekKEY_HOME`).
         Home = nappgui_sys::_key_t_ekKEY_HOME,
+        /// Key `Delete` (`_key_t_ekKEY_SUPR`).
         Delete = nappgui_sys::_key_t_ekKEY_SUPR,
+        /// Key `F4` (`_key_t_ekKEY_F4`).
         F4 = nappgui_sys::_key_t_ekKEY_F4,
+        /// Key `PageDown` (`_key_t_ekKEY_PAGEDOWN`).
         PageDown = nappgui_sys::_key_t_ekKEY_PAGEDOWN,
+        /// Key `F2` (`_key_t_ekKEY_F2`).
         F2 = nappgui_sys::_key_t_ekKEY_F2,
+        /// Key `End` (`_key_t_ekKEY_END`).
         End = nappgui_sys::_key_t_ekKEY_END,
+        /// Key `F1` (`_key_t_ekKEY_F1`).
         F1 = nappgui_sys::_key_t_ekKEY_F1,
+        /// Key `Left` (`_key_t_ekKEY_LEFT`).
         Left = nappgui_sys::_key_t_ekKEY_LEFT,
+        /// Key `Right` (`_key_t_ekKEY_RIGHT`).
         Right = nappgui_sys::_key_t_ekKEY_RIGHT,
+        /// Key `Down` (`_key_t_ekKEY_DOWN`).
         Down = nappgui_sys::_key_t_ekKEY_DOWN,
+        /// Key `Up` (`_key_t_ekKEY_UP`).
         Up = nappgui_sys::_key_t_ekKEY_UP,
+        /// Key `ShiftLeft` (`_key_t_ekKEY_LSHIFT`).
         ShiftLeft = nappgui_sys::_key_t_ekKEY_LSHIFT,
+        /// Key `ShiftRight` (`_key_t_ekKEY_RSHIFT`).
         ShiftRight = nappgui_sys::_key_t_ekKEY_RSHIFT,
+        /// Key `ControlLeft` (`_key_t_ekKEY_LCTRL`).
         ControlLeft = nappgui_sys::_key_t_ekKEY_LCTRL,
+        /// Key `ControlRight` (`_key_t_ekKEY_RCTRL`).
         ControlRight = nappgui_sys::_key_t_ekKEY_RCTRL,
+        /// Key `AltLeft` (`_key_t_ekKEY_LALT`).
         AltLeft = nappgui_sys::_key_t_ekKEY_LALT,
+        /// Key `AltRight` (`_key_t_ekKEY_RALT`).
         AltRight = nappgui_sys::_key_t_ekKEY_RALT,
+        /// Key `Insert` (`_key_t_ekKEY_INSERT`).
         Insert = nappgui_sys::_key_t_ekKEY_INSERT,
+        /// Key `Exclamation` (`_key_t_ekKEY_EXCLAM`).
         Exclamation = nappgui_sys::_key_t_ekKEY_EXCLAM,
+        /// Key `Menu` (`_key_t_ekKEY_MENU`).
         Menu = nappgui_sys::_key_t_ekKEY_MENU,
+        /// Key `SuperLeft` (`_key_t_ekKEY_LWIN`).
         SuperLeft = nappgui_sys::_key_t_ekKEY_LWIN,
+        /// Key `SuperRight` (`_key_t_ekKEY_RWIN`).
         SuperRight = nappgui_sys::_key_t_ekKEY_RWIN,
+        /// Key `CapsLock` (`_key_t_ekKEY_CAPS`).
         CapsLock = nappgui_sys::_key_t_ekKEY_CAPS,
+        /// Key `Tilde` (`_key_t_ekKEY_TILDE`).
         Tilde = nappgui_sys::_key_t_ekKEY_TILDE,
+        /// Key `Backquote` (`_key_t_ekKEY_GRAVE`).
         Backquote = nappgui_sys::_key_t_ekKEY_GRAVE,
+        /// Key `Add` (`_key_t_ekKEY_PLUS`).
         Add = nappgui_sys::_key_t_ekKEY_PLUS,
     }
 
@@ -425,40 +536,67 @@ define_enum! {
 
     /// The type of a control.
     pub enum GuiType {
+        /// `Button` (`_gui_type_t_ekGUI_TYPE_BUTTON`).
         Button = nappgui_sys::_gui_type_t_ekGUI_TYPE_BUTTON,
+        /// `Popup` (`_gui_type_t_ekGUI_TYPE_POPUP`).
         Popup = nappgui_sys::_gui_type_t_ekGUI_TYPE_POPUP,
+        /// `EditBox` (`_gui_type_t_ekGUI_TYPE_EDITBOX`).
         EditBox = nappgui_sys::_gui_type_t_ekGUI_TYPE_EDITBOX,
+        /// `ComboBox` (`_gui_type_t_ekGUI_TYPE_COMBOBOX`).
         ComboBox = nappgui_sys::_gui_type_t_ekGUI_TYPE_COMBOBOX,
+        /// `TabList` (`_gui_type_t_ekGUI_TYPE_TABLIST`).
         TabList = nappgui_sys::_gui_type_t_ekGUI_TYPE_TABLIST,
+        /// `Slider` (`_gui_type_t_ekGUI_TYPE_SLIDER`).
         Slider = nappgui_sys::_gui_type_t_ekGUI_TYPE_SLIDER,
+        /// `UpDown` (`_gui_type_t_ekGUI_TYPE_UPDOWN`).
         UpDown = nappgui_sys::_gui_type_t_ekGUI_TYPE_UPDOWN,
+        /// `Progress` (`_gui_type_t_ekGUI_TYPE_PROGRESS`).
         Progress = nappgui_sys::_gui_type_t_ekGUI_TYPE_PROGRESS,
+        /// `TextView` (`_gui_type_t_ekGUI_TYPE_TEXTVIEW`).
         TextView = nappgui_sys::_gui_type_t_ekGUI_TYPE_TEXTVIEW,
+        /// `WebView` (`_gui_type_t_ekGUI_TYPE_WEBVIEW`).
         WebView = nappgui_sys::_gui_type_t_ekGUI_TYPE_WEBVIEW,
+        /// `SplitView` (`_gui_type_t_ekGUI_TYPE_SPLITVIEW`).
         SplitView = nappgui_sys::_gui_type_t_ekGUI_TYPE_SPLITVIEW,
+        /// `CustomView` (`_gui_type_t_ekGUI_TYPE_CUSTOMVIEW`).
         CustomView = nappgui_sys::_gui_type_t_ekGUI_TYPE_CUSTOMVIEW,
+        /// `Panel` (`_gui_type_t_ekGUI_TYPE_PANEL`).
         Panel = nappgui_sys::_gui_type_t_ekGUI_TYPE_PANEL,
+        /// `Line` (`_gui_type_t_ekGUI_TYPE_LINE`).
         Line = nappgui_sys::_gui_type_t_ekGUI_TYPE_LINE,
+        /// `Window` (`_gui_type_t_ekGUI_TYPE_WINDOW`).
         Window = nappgui_sys::_gui_type_t_ekGUI_TYPE_WINDOW,
     }
 
     /// The button style.
     pub enum ButtonStyle {
+        /// `Push` (`_button_flag_t_ekBUTTON_PUSH`).
         Push = nappgui_sys::_button_flag_t_ekBUTTON_PUSH,
+        /// `Check2` (`_button_flag_t_ekBUTTON_CHECK2`).
         Check2 = nappgui_sys::_button_flag_t_ekBUTTON_CHECK2,
+        /// `Check3` (`_button_flag_t_ekBUTTON_CHECK3`).
         Check3 =nappgui_sys::_button_flag_t_ekBUTTON_CHECK3,
+        /// `Radio` (`_button_flag_t_ekBUTTON_RADIO`).
         Radio = nappgui_sys::_button_flag_t_ekBUTTON_RADIO,
+        /// `Flat` (`_button_flag_t_ekBUTTON_FLAT`).
         Flat = nappgui_sys::_button_flag_t_ekBUTTON_FLAT,
+        /// `Flatgle` (`_button_flag_t_ekBUTTON_FLATGLE`).
         Flatgle = nappgui_sys::_button_flag_t_ekBUTTON_FLATGLE,
+        /// `Other` (`_button_flag_t_ekBUTTON_TYPE`).
         Other = nappgui_sys::_button_flag_t_ekBUTTON_TYPE,
     }
 
     /// The ellipsis(trimming) style.
     pub enum Ellipsis {
+        /// `None` (`_ellipsis_t_ekELLIPNONE`).
         None = nappgui_sys::_ellipsis_t_ekELLIPNONE,
+        /// `Begin` (`_ellipsis_t_ekELLIPBEGIN`).
         Begin = nappgui_sys::_ellipsis_t_ekELLIPBEGIN,
+        /// `Middle` (`_ellipsis_t_ekELLIPMIDDLE`).
         Middle = nappgui_sys::_ellipsis_t_ekELLIPMIDDLE,
+        /// `End` (`_ellipsis_t_ekELLIPEND`).
         End = nappgui_sys::_ellipsis_t_ekELLIPEND,
+        /// `Multiline` (`_ellipsis_t_ekELLIPMLINE`).
         Multiline = nappgui_sys::_ellipsis_t_ekELLIPMLINE,
     }
 
@@ -476,10 +614,15 @@ define_enum! {
 
     /// Relative position.
     pub enum GuiPosition {
+        /// `None` (`_gui_pos_t_ekGUI_POS_NONE`).
         None = nappgui_sys::_gui_pos_t_ekGUI_POS_NONE,
+        /// `Left` (`_gui_pos_t_ekGUI_POS_LEFT`).
         Left = nappgui_sys::_gui_pos_t_ekGUI_POS_LEFT,
+        /// `Top` (`_gui_pos_t_ekGUI_POS_TOP`).
         Top = nappgui_sys::_gui_pos_t_ekGUI_POS_TOP,
+        /// `Right` (`_gui_pos_t_ekGUI_POS_RIGHT`).
         Right = nappgui_sys::_gui_pos_t_ekGUI_POS_RIGHT,
+        /// `Bottom` (`_gui_pos_t_ekGUI_POS_BOTTOM`).
         Bottom = nappgui_sys::_gui_pos_t_ekGUI_POS_BOTTOM
     }
 
@@ -489,6 +632,74 @@ define_enum! {
         Off = nappgui_sys::_cookies_t_ekCOOKIES_OFF,
         /// Enables all cookies.
         All = nappgui_sys::_cookies_t_ekCOOKIES_ALL,
+    }
+
+    /// Days of the week (`week_day_t`).
+    pub enum WeekDay {
+        /// Sunday.
+        Sunday = nappgui_sys::_week_day_t_ekSUNDAY,
+        /// Monday.
+        Monday = nappgui_sys::_week_day_t_ekMONDAY,
+        /// Tuesday.
+        Tuesday = nappgui_sys::_week_day_t_ekTUESDAY,
+        /// Wednesday.
+        Wednesday = nappgui_sys::_week_day_t_ekWEDNESDAY,
+        /// Thursday.
+        Thursday = nappgui_sys::_week_day_t_ekTHURSDAY,
+        /// Friday.
+        Friday = nappgui_sys::_week_day_t_ekFRIDAY,
+        /// Saturday.
+        Saturday = nappgui_sys::_week_day_t_ekSATURDAY,
+    }
+
+    /// Months of the year (`month_t`).
+    pub enum Month {
+        /// January.
+        January = nappgui_sys::_month_t_ekJANUARY,
+        /// February.
+        February = nappgui_sys::_month_t_ekFEBRUARY,
+        /// March.
+        March = nappgui_sys::_month_t_ekMARCH,
+        /// April.
+        April = nappgui_sys::_month_t_ekAPRIL,
+        /// May.
+        May = nappgui_sys::_month_t_ekMAY,
+        /// June.
+        June = nappgui_sys::_month_t_ekJUNE,
+        /// July.
+        July = nappgui_sys::_month_t_ekJULY,
+        /// August.
+        August = nappgui_sys::_month_t_ekAUGUST,
+        /// September.
+        September = nappgui_sys::_month_t_ekSEPTEMBER,
+        /// October.
+        October = nappgui_sys::_month_t_ekOCTOBER,
+        /// November.
+        November = nappgui_sys::_month_t_ekNOVEMBER,
+        /// December.
+        December = nappgui_sys::_month_t_ekDECEMBER,
+    }
+
+    /// Regular expression compilation error codes (`rerror_t`).
+    pub enum RegExError {
+        /// Invalid repetition operator.
+        Repeat = nappgui_sys::_rerror_t_ekRREPEAT,
+        /// Invalid repetition count.
+        Count = nappgui_sys::_rerror_t_ekRCOUNT,
+        /// Missing opening delimiter.
+        Open = nappgui_sys::_rerror_t_ekROPEN,
+        /// Missing closing delimiter.
+        Close = nappgui_sys::_rerror_t_ekRCLOSE,
+        /// Invalid character class.
+        Class = nappgui_sys::_rerror_t_ekRCLASS,
+        /// Invalid character range.
+        Range = nappgui_sys::_rerror_t_ekRRANGE,
+        /// Invalid escape sequence.
+        Escape = nappgui_sys::_rerror_t_ekRESCAPE,
+        /// Pattern exceeds supported size.
+        Size = nappgui_sys::_rerror_t_ekRSIZE,
+        /// Pattern compiled successfully.
+        Ok = nappgui_sys::_rerror_t_ekROK,
     }
 }
 

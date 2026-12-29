@@ -1,29 +1,36 @@
 #![doc = include_str!("../README.md")]
 #![warn(missing_docs)]
 
-/// Just as a building needs a strong foundation, any software project must be supported by robust
-/// and efficient pillars. For this purpose, the core library has been developed, which provides
-/// commonly used non-graphical utilities.
+/// Core non-graphical utilities (dates, data binding, events, keyboard buffers,
+/// input masks, regular expressions, resource packs, streams, and strings).
+///
+/// Official docs: <https://nappgui.com/en/core/core.html>.
 pub mod core;
-/// The Draw2D library integrates all the functionality necessary to create two dimensions vector
-/// graphics. It depends directly on Geom2D and, as we will see later, drawing does not
-/// imply having a graphical user interface in the program.
+/// Two-dimensional vector graphics primitives, colors, fonts, images, palettes,
+/// pixel buffers, and drawing contexts.
+///
+/// Official docs: <https://nappgui.com/en/draw2d/draw2d.html>.
 pub mod draw_2d;
-/// The Gui library allows you to create graphical user interfaces in a simple and intuitive way.
-/// Only available for desktop applications for obvious reasons, unlike the rest of libraries
-/// that can also be used in command line applications.
+/// Graphical user interface controls, layouts, panels, menus, windows, events,
+/// and global GUI utilities for desktop applications.
+///
+/// Official docs: <https://nappgui.com/en/gui/gui.html>.
 pub mod gui;
-/// The OSApp library starts and manages the message cycle of a desktop application.
+/// Desktop application lifecycle and message loop entry point (`osmain`).
+///
+/// Official docs: <https://nappgui.com/en/osapp/osapp.html>.
 pub mod osapp;
 
-/// Nappgui Error types
+/// Error types returned by `nappgui` wrappers.
 pub mod error;
-/// Wrapper inner types
+/// Common enumerations and bitflags wrapping NAppGUI C types.
 pub mod types;
-/// Wrapper to INet library. See https://nappgui.com/en/inet/inet.html
+/// HTTP/HTTPS client and cookie helpers wrapping the INet library.
+///
+/// Official docs: <https://nappgui.com/en/inet/inet.html>.
 pub mod inet;
 
-/// Enums and types
+/// Convenient re-exports of commonly used types, traits, enums, and macros.
 pub mod prelude {
     pub use crate::core::*;
     pub use crate::draw_2d::*;
@@ -35,6 +42,7 @@ pub mod prelude {
     pub use nappgui_macros::ui as nappgui_ui;
 }
 
-/// Embed resources
+/// Compile-time macro for embedding a NAppGUI resource directory (`.msg` strings, images, and raw files).
 pub use nappgui_macros::include_resource;
+/// Compile-time macro for building NAppGUI windows, panels, layouts, menus, and controls from XML.
 pub use nappgui_macros::ui as nappgui_ui;

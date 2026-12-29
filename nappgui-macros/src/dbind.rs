@@ -50,7 +50,7 @@ fn nappgui_type(path: &TypePath) -> Option<Literal> {
     let last = path.path.segments.last()?;
     let ident = &last.ident;
     match ident {
-        _ if ident == "NappguiString"=> Some(Literal::c_string(c"String")),
+        _ if ident == "NappguiString"=> Some(Literal::c_string(c"String*")),
         _ if ident == "NappguiInt"  || ident == "i32" => Some(Literal::c_string(c"int32_t")),
         _ if ident == "NappguiReal"|| ident == "f32" => Some(Literal::c_string(c"float32_t")),
         _ if ident == "NappguiBoolean"|| ident == "bool" => Some(Literal::c_string(c"bool_t")),

@@ -11,7 +11,7 @@ use nappgui_sys::{
 
 use crate::gui::{
     define_object,
-    event::{DrawEvent, KeyEvent, MouseEvent, ScrollEvent, SizeEvent},
+    event::{DrawEvent, KeyEvent, MouseEvent, ScrollEvent, SizeEvent, WheelEvent},
     listener, Callback, VoidCallback,
 };
 
@@ -28,7 +28,7 @@ pub(crate) struct ViewProps {
     on_up: Callback<MouseEvent>,
     on_click: Callback<MouseEvent>,
     on_drag: Callback<MouseEvent>,
-    on_wheel: Callback<MouseEvent>,
+    on_wheel: Callback<WheelEvent>,
     on_key_down: Callback<KeyEvent>,
     on_key_up: Callback<KeyEvent>,
     on_focus: Callback<bool>,
@@ -50,9 +50,11 @@ impl View {
         unsafe { View::from_raw(view_scroll()) }
     }
 
-    /// Create a new view with all the options.
-    pub fn new_custom(hscroll: bool, vscroll: bool) -> Self {
-        unsafe { View::from_raw(view_custom(hscroll as _, vscroll as _)) }
+    /// Create a new view with scrollbars and border options (`view_custom`).
+    ///
+    /// `scroll` enables both horizontal and vertical scrollbars; `border` draws a border around the view.
+    pub fn new_custom(scroll: bool, border: bool) -> Self {
+        unsafe { View::from_raw(view_custom(scroll as _, border as _)) }
     }
 
     /// Set the default view size.
@@ -164,10 +166,10 @@ impl View {
     /// Set an event handler for mouse wheel.
     pub fn set_on_wheel_handler<F>(&self, handler: F)
     where
-        F: Fn(&MouseEvent) + 'static,
+        F: Fn(&WheelEvent) + 'static,
     {
         self.inner(|inner| *inner.props.on_wheel.borrow_mut() = Some(Rc::new(handler)));
-        let listener = listener!(self.as_ptr(), ViewInner, on_wheel(MouseEvent));
+        let listener = listener!(self.as_ptr(), ViewInner, on_wheel(WheelEvent));
         unsafe { view_OnWheel(self.as_ptr(), listener) }
     }
 
@@ -201,23 +203,23 @@ impl View {
         unsafe { view_OnFocus(self.as_ptr(), listener) }
     }
 
-    /// Set a handler to avoid losing keyboard focus.
+    /// Set a handler to decide whether the view can accept keyboard focus.
     pub fn set_on_accept_focus_handler<F>(&self, handler: F)
     where
         F: Fn() -> bool + 'static,
     {
         self.inner(|inner| *inner.props.on_accept_focus.borrow_mut() = Some(Rc::new(handler)));
-        let listener = listener!(self.as_ptr(), ViewInner, on_accept_focus());
+        let listener = listener!(self.as_ptr(), ViewInner, on_accept_focus() -> bool);
         unsafe { view_OnAcceptFocus(self.as_ptr(), listener) }
     }
 
-    /// Set a handler to prevent getting keyboard focus.
+    /// Set a handler to decide whether the view can resign (lose) keyboard focus.
     pub fn set_on_resign_focus_handler<F>(&self, handler: F)
     where
         F: Fn() -> bool + 'static,
     {
         self.inner(|inner| *inner.props.on_resign_focus.borrow_mut() = Some(Rc::new(handler)));
-        let listener = listener!(self.as_ptr(), ViewInner, on_resign_focus());
+        let listener = listener!(self.as_ptr(), ViewInner, on_resign_focus() -> bool);
         unsafe { view_OnResignFocus(self.as_ptr(), listener) }
     }
 
@@ -227,7 +229,7 @@ impl View {
         F: Fn(&ScrollEvent) -> f32 + 'static,
     {
         self.inner(|inner| *inner.props.on_scroll.borrow_mut() = Some(Rc::new(handler)));
-        let listener = listener!(self.as_ptr(), ViewInner, on_scroll(ScrollEvent));
+        let listener = listener!(self.as_ptr(), ViewInner, on_scroll(ScrollEvent) -> f32);
         unsafe { view_OnScroll(self.as_ptr(), listener) }
     }
 
@@ -247,7 +249,10 @@ impl View {
         unsafe { view_allow_tab(self.as_ptr(), allow as _) }
     }
 
-    /// Gets the current size of the view.
+    /// Gets the current control size of the view (`view_get_size`).
+    ///
+    /// Note: despite its name, this calls `view_get_size` (the widget's visible size),
+    /// not the scrollable content size set via `set_content_size`.
     pub fn content_size(&self) -> S2Df {
         let mut size = S2Df {
             width: 0.0,

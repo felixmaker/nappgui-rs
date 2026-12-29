@@ -23,21 +23,20 @@ pub(crate) struct LabelProps {
 define_object!(Label, LabelInner, Label, LabelProps);
 
 impl Label {
-    /// Create a text control.
+    /// Creates a text label control (`label_create`).
     pub fn new() -> Label {
         unsafe { Label::from_raw(label_create()) }
     }
 
-    /// Set the control default width.
+    /// Sets the default width of the label (`label_width`).
     ///
-    /// # Remarks
-    /// By default, a label control adjusts its size to the text it contains. Use this function along
-    /// with the label_multiline or when you want to force a default width.
+    /// By default a label fits its text; use this with [`Label::set_multiline`] or
+    /// when forcing a fixed natural width.
     pub fn set_width(&self, width: f32) {
         unsafe { label_width(self.as_ptr(), width) };
     }
 
-    /// Set the OnClick event handler.
+    /// Sets the click event handler (`label_OnClick`).
     pub fn set_on_click_handler<F>(&self, callback: F)
     where
         F: Fn(&MouseEvent) + 'static,
@@ -47,7 +46,7 @@ impl Label {
         unsafe { label_OnClick(self.as_ptr(), listener) };
     }
 
-    /// Set the text that the label will display.
+    /// Sets the displayed text (`label_text`).
     pub fn set_text(&self, text: &str) {
         let text = CString::new(text).unwrap();
         unsafe {
@@ -55,11 +54,7 @@ impl Label {
         }
     }
 
-    /// Set the text with which the control will be sized.
-    ///
-    /// # Remarks
-    /// By default, a Label control will be sized to the exact size of the text it
-    /// contains. See Dynamic labels.
+    /// Sets the reference text used to compute the label's natural size (`label_size_text`).
     pub fn set_text_sized(&self, text: &str) {
         let text = CString::new(text).unwrap();
         unsafe {
@@ -67,86 +62,76 @@ impl Label {
         }
     }
 
-    /// Set the text font.
+    /// Sets the label font (`label_font`).
     pub fn set_font(&self, font: &Font) {
         unsafe { label_font(self.as_ptr(), font.as_ptr()) }
     }
 
-    /// Set the font modifiers, when the mouse is over the control.
+    /// Sets font style modifiers applied while the pointer hovers over the label (`label_style_over`).
     pub fn set_style_over(&self, style: FontStyle) {
         unsafe {
             label_style_over(self.as_ptr(), style.bits());
         }
     }
 
-    /// Set the label multi-lined.
+    /// Enables or disables multi-line wrapping (`label_multiline`).
     pub fn set_multiline(&self, multiline: bool) {
         unsafe { label_multiline(self.as_ptr(), multiline as _) };
     }
 
-    /// Sets the horizontal alignment of the text with respect to the size of the control.
+    /// Sets the horizontal text alignment (`label_align`).
     pub fn set_align(&self, align: Align) {
         unsafe {
             label_align(self.as_ptr(), align as _);
         }
     }
 
-    /// Set the text color.
-    ///
-    /// # Remarks
-    /// RGB values may not be fully portable.
+    /// Sets the text foreground color (`label_color`).
     pub fn set_color(&self, color: Color) {
         unsafe {
             label_color(self.as_ptr(), color.inner);
         }
     }
 
-    /// Set the color of the text, when the mouse is over the control.
-    ///
-    /// # Remarks
-    /// RGB values may not be fully portable.
+    /// Sets the text foreground color while hovered (`label_color_over`).
     pub fn set_color_over(&self, color: Color) {
         unsafe {
             label_color_over(self.as_ptr(), color.inner);
         }
     }
 
-    /// Set the background color of the text.
-    ///
-    /// # Remarks
-    /// RGB values may not be fully portable.
+    /// Sets the label background color (`label_bgcolor`).
     pub fn set_background_color(&self, color: Color) {
         unsafe {
             label_bgcolor(self.as_ptr(), color.inner);
         }
     }
 
-    /// Set the background color of the text, when the mouse is over the control.
-    ///
-    /// # Remarks
-    /// RGB values may not be fully portable.
+    /// Sets the label background color while hovered (`label_bgcolor_over`).
     pub fn set_background_color_over(&self, color: Color) {
         unsafe {
             label_bgcolor_over(self.as_ptr(), color.inner);
         }
     }
 
-    /// Sets how the text will be clipped when it does not fit inside the control entirety.
+    /// Configures ellipsis trimming when text overflows the label (`label_trim`).
     ///
-    /// #Remarks
-    /// This does not apply if it is a multiline label.
+    /// Has no effect on multi-line labels.
     pub fn trim(&self, ellipsis: Ellipsis) {
         unsafe { label_trim(self.as_ptr(), ellipsis as _) };
     }
 
-    /// Get the label text.
+    /// Returns the label text (`label_get_text`), or an empty string if null.
     pub fn text(&self) -> String {
         let text = unsafe { label_get_text(self.as_ptr()) };
+        if text.is_null() {
+            return String::new();
+        }
         let text = unsafe { CStr::from_ptr(text) };
         text.to_string_lossy().into_owned()
     }
 
-    /// Get the font associated with control.
+    /// Returns a cloned copy of the label's font (`label_get_font`).
     pub fn font(&self) -> Font {
         let font = unsafe { label_get_font(self.as_ptr()) };
         unsafe { Font::from_raw_cloned(font as _) }

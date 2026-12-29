@@ -113,26 +113,27 @@ where
     }
 }
 
-// pub(crate) fn global_object_remove<T, F, R>(uid: GUID) {
-//     GLOBAL_OBJECTS.with_borrow_mut(|objects| objects.remove(&uid));
-// }
+pub(crate) fn global_object_remove(uid: GUID) {
+    GLOBAL_OBJECTS.with_borrow_mut(|objects| objects.remove(&uid));
+}
 
 macro_rules! listener {
     ($ptr: expr, $type:ident, $member:ident($($params: ty)?) $(-> $return:ty)?) => {{
         #[allow(unused)]
         extern "C" fn shim(obj: *mut std::ffi::c_void, event: *mut nappgui_sys::Event) {
-            let Some(Some(f)) =
-                crate::gui::global_object(obj as _, |x: &$type| x.props.$member.borrow().clone())
-            else {
-                return;
-            };
-            let event = crate::core::event::Event::new(event);
-            $(
-                let params = unsafe { event.params::<$params>() };
-            )?
-            if let Ok(r) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f($(&(params as $params))?))) {
+            let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let Some(Some(f)) =
+                    crate::gui::global_object(obj as _, |x: &$type| x.props.$member.borrow().clone())
+                else {
+                    return;
+                };
+                let event = crate::core::event::Event::new(event);
+                $(
+                    let params = unsafe { event.params::<$params>() };
+                )?
+                let r = f($(&(params as $params))?);
                 $( unsafe { event.result(r as $return); })?
-            }
+            }));
         }
 
         let listener = unsafe { nappgui_sys::listener_imp($ptr as _, Some(shim)) };

@@ -431,6 +431,17 @@ pub const _dbindst_t_ekDBIND_TYPE_USED: _dbindst_t = 4;
 pub const _dbindst_t_ekDBIND_ALIAS_SIZE: _dbindst_t = 5;
 pub type _dbindst_t = ::libc::c_int;
 pub use self::_dbindst_t as dbindst_t;
+pub const _rerror_t_ekRREPEAT: _rerror_t = 0;
+pub const _rerror_t_ekRCOUNT: _rerror_t = 1;
+pub const _rerror_t_ekROPEN: _rerror_t = 2;
+pub const _rerror_t_ekRCLOSE: _rerror_t = 3;
+pub const _rerror_t_ekRCLASS: _rerror_t = 4;
+pub const _rerror_t_ekRRANGE: _rerror_t = 5;
+pub const _rerror_t_ekRESCAPE: _rerror_t = 6;
+pub const _rerror_t_ekRSIZE: _rerror_t = 7;
+pub const _rerror_t_ekROK: _rerror_t = 8;
+pub type _rerror_t = ::libc::c_int;
+pub use self::_rerror_t as rerror_t;
 pub type Buffer = _buffer_t;
 pub type String = _string_t;
 #[repr(C)]
@@ -465,10 +476,16 @@ pub struct _nnode_t {
 pub type NNode = _nnode_t;
 #[repr(C)]
 #[derive(Debug)]
-pub struct _regex {
+pub struct _regex_t {
     _unused: [u8; 0],
 }
-pub type RegEx = _regex;
+pub type RegEx = _regex_t;
+#[repr(C)]
+#[derive(Debug)]
+pub struct _mask_t {
+    _unused: [u8; 0],
+}
+pub type Mask = _mask_t;
 #[repr(C)]
 #[derive(Debug)]
 pub struct _event_t {
@@ -491,10 +508,10 @@ pub type DirEntry = _direntry_t;
 pub type EvFileDir = _evfiledir_t;
 #[repr(C)]
 #[derive(Debug)]
-pub struct _respack {
+pub struct _respack_t {
     _unused: [u8; 0],
 }
-pub type ResPack = _respack;
+pub type ResPack = _respack_t;
 pub type ResId = *const char_t;
 #[repr(C)]
 #[derive(Debug)]
@@ -3448,6 +3465,7 @@ pub const _gui_event_t_ekGUI_EVENT_TBL_NCHILDREN: _gui_event_t = 1065;
 pub const _gui_event_t_ekGUI_EVENT_TBL_NODEINFO: _gui_event_t = 1066;
 pub const _gui_event_t_ekGUI_EVENT_TBL_EXPAND: _gui_event_t = 1067;
 pub const _gui_event_t_ekGUI_EVENT_IDLE: _gui_event_t = 1068;
+pub const _gui_event_t_ekGUI_EVENT_DATE: _gui_event_t = 1069;
 pub type _gui_event_t = ::libc::c_int;
 pub use self::_gui_event_t as gui_event_t;
 pub const _gui_type_t_ekGUI_TYPE_BUTTON: _gui_type_t = 0;
@@ -3657,6 +3675,7 @@ pub const _syscolor_t_ekSYSCOLOR_VIEW: _syscolor_t = 2;
 pub const _syscolor_t_ekSYSCOLOR_LINE: _syscolor_t = 3;
 pub const _syscolor_t_ekSYSCOLOR_LINK: _syscolor_t = 4;
 pub const _syscolor_t_ekSYSCOLOR_BORDER: _syscolor_t = 5;
+pub const _syscolor_t_ekSYSCOLOR_ACCENT: _syscolor_t = 6;
 pub type _syscolor_t = ::libc::c_int;
 pub use self::_syscolor_t as syscolor_t;
 #[repr(C)]
@@ -3687,6 +3706,7 @@ pub type EvTbCell = _evtbcell_t;
 pub type EvTbNode = _evtbnode_t;
 pub type EvTbNodeInfo = _evtbnodeinfo_t;
 pub type EvTbExpand = _evtbexpand_t;
+pub type EvDate = _evdate_t;
 pub type FPtr_gctx_create =
     ::core::option::Option<unsafe extern "C" fn(flags: u32) -> *mut ::libc::c_void>;
 pub type FPtr_gctx_create2 =
@@ -4225,6 +4245,9 @@ pub struct _evtext_t {
     pub text: *const char_t,
     pub cpos: u32,
     pub len: i32,
+    pub ndel: u32,
+    pub nins: u32,
+    pub back: bool_t,
 }
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
@@ -4354,6 +4377,11 @@ pub struct _evtbexpand_t {
     pub node: *mut ::libc::c_void,
     pub expanded: bool_t,
 }
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+pub struct _evdate_t {
+    pub date: Date,
+}
 pub const _gui_notif_t_ekGUI_NOTIF_LANGUAGE: _gui_notif_t = 1;
 pub const _gui_notif_t_ekGUI_NOTIF_WIN_DESTROY: _gui_notif_t = 2;
 pub const _gui_notif_t_ekGUI_NOTIF_MENU_DESTROY: _gui_notif_t = 3;
@@ -4455,6 +4483,12 @@ pub struct _tableview_t {
     _unused: [u8; 0],
 }
 pub type TableView = _tableview_t;
+#[repr(C)]
+#[derive(Debug)]
+pub struct _dateview_t {
+    _unused: [u8; 0],
+}
+pub type DateView = _dateview_t;
 #[repr(C)]
 #[derive(Debug)]
 pub struct _splitview_t {
@@ -4727,6 +4761,9 @@ unsafe extern "C" {
     pub fn cell_tableview(cell: *mut Cell) -> *mut TableView;
 }
 unsafe extern "C" {
+    pub fn cell_dateview(cell: *mut Cell) -> *mut DateView;
+}
+unsafe extern "C" {
     pub fn cell_splitview(cell: *mut Cell) -> *mut SplitView;
 }
 unsafe extern "C" {
@@ -4790,6 +4827,12 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn combo_passmode(combo: *mut Combo, passmode: bool_t);
+}
+unsafe extern "C" {
+    pub fn combo_mask(combo: *mut Combo, mask: *const Mask);
+}
+unsafe extern "C" {
+    pub fn combo_get_mask(combo: *const Combo) -> *const Mask;
 }
 unsafe extern "C" {
     pub fn combo_editable(combo: *mut Combo, is_editable: bool_t);
@@ -4908,6 +4951,36 @@ unsafe extern "C" {
     );
 }
 unsafe extern "C" {
+    pub fn dateview_create() -> *mut DateView;
+}
+unsafe extern "C" {
+    pub fn dateview_OnSelect(view: *mut DateView, listener: *mut Listener);
+}
+unsafe extern "C" {
+    pub fn dateview_font(view: *mut DateView, font: *const Font);
+}
+unsafe extern "C" {
+    pub fn dateview_first_wday(view: *mut DateView, wday: week_day_t);
+}
+unsafe extern "C" {
+    pub fn dateview_month_names(view: *mut DateView, names: *mut *const char_t);
+}
+unsafe extern "C" {
+    pub fn dateview_wday_names(view: *mut DateView, names: *mut *const char_t);
+}
+unsafe extern "C" {
+    pub fn dateview_now(view: *mut DateView, date: *const Date);
+}
+unsafe extern "C" {
+    pub fn dateview_select(view: *mut DateView, date: *const Date);
+}
+unsafe extern "C" {
+    pub fn dateview_selected(view: *const DateView) -> Date;
+}
+unsafe extern "C" {
+    pub fn dateview_get_font(view: *const DateView) -> *const Font;
+}
+unsafe extern "C" {
     pub fn edit_create() -> *mut Edit;
 }
 unsafe extern "C" {
@@ -4939,6 +5012,12 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn edit_passmode(edit: *mut Edit, passmode: bool_t);
+}
+unsafe extern "C" {
+    pub fn edit_mask(edit: *mut Edit, mask: *const Mask);
+}
+unsafe extern "C" {
+    pub fn edit_get_mask(edit: *const Edit) -> *const Mask;
 }
 unsafe extern "C" {
     pub fn edit_editable(edit: *mut Edit, is_editable: bool_t);
@@ -5035,6 +5114,9 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn gui_border_color() -> color_t;
+}
+unsafe extern "C" {
+    pub fn gui_accent_color() -> color_t;
 }
 unsafe extern "C" {
     pub fn gui_device() -> device_t;
@@ -5135,6 +5217,9 @@ unsafe extern "C" {
     pub fn guicontrol_tableview(control: *mut GuiControl) -> *mut TableView;
 }
 unsafe extern "C" {
+    pub fn guicontrol_dateview(control: *mut GuiControl) -> *mut DateView;
+}
+unsafe extern "C" {
     pub fn guicontrol_splitview(control: *mut GuiControl) -> *mut SplitView;
 }
 unsafe extern "C" {
@@ -5163,6 +5248,9 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn imageview_image(view: *mut ImageView, image: *const Image);
+}
+unsafe extern "C" {
+    pub fn imageview_tooltip(view: *mut ImageView, text: *const char_t);
 }
 unsafe extern "C" {
     pub fn imageview_OnClick(view: *mut ImageView, listener: *mut Listener);
@@ -5276,6 +5364,9 @@ unsafe extern "C" {
     pub fn layout_tableview(layout: *mut Layout, view: *mut TableView, col: u32, row: u32);
 }
 unsafe extern "C" {
+    pub fn layout_dateview(layout: *mut Layout, view: *mut DateView, col: u32, row: u32);
+}
+unsafe extern "C" {
     pub fn layout_splitview(layout: *mut Layout, view: *mut SplitView, col: u32, row: u32);
 }
 unsafe extern "C" {
@@ -5334,6 +5425,9 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn layout_get_tableview(layout: *mut Layout, col: u32, row: u32) -> *mut TableView;
+}
+unsafe extern "C" {
+    pub fn layout_get_dateview(layout: *mut Layout, col: u32, row: u32) -> *mut DateView;
 }
 unsafe extern "C" {
     pub fn layout_get_splitview(layout: *mut Layout, col: u32, row: u32) -> *mut SplitView;
@@ -5524,6 +5618,14 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn listbox_set_elem(
+        listbox: *mut ListBox,
+        index: u32,
+        text: *const char_t,
+        image: *const Image,
+    );
+}
+unsafe extern "C" {
+    pub fn listbox_ins_elem(
         listbox: *mut ListBox,
         index: u32,
         text: *const char_t,
@@ -5867,6 +5969,14 @@ unsafe extern "C" {
         min: real32_t,
         max: real32_t,
     );
+}
+unsafe extern "C" {
+    pub fn tableview_column_extents(
+        view: *const TableView,
+        column_id: u32,
+        reftext: *const char_t,
+        reficon: *const Image,
+    ) -> real32_t;
 }
 unsafe extern "C" {
     pub fn tableview_column_align(view: *mut TableView, column_id: u32, align: align_t);
@@ -7942,6 +8052,16 @@ unsafe extern "C" {
     pub fn date_pack(year: i16, month: u8, mday: u8, hour: u8, minute: u8, second: u8) -> Date;
 }
 unsafe extern "C" {
+    pub fn date_from_days(days: i32) -> Date;
+}
+unsafe extern "C" {
+    pub fn date_from_format(
+        str_: *const char_t,
+        format: *const char_t,
+        errpos: *mut u32,
+    ) -> Date;
+}
+unsafe extern "C" {
     pub fn date_add_seconds(date: *const Date, seconds: i32) -> Date;
 }
 unsafe extern "C" {
@@ -7973,6 +8093,15 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn date_weekday(date: *const Date) -> week_day_t;
+}
+unsafe extern "C" {
+    pub fn date_is_leap(year: i16) -> bool_t;
+}
+unsafe extern "C" {
+    pub fn date_month_days(year: i16, month: month_t) -> u8;
+}
+unsafe extern "C" {
+    pub fn date_to_days(date: *const Date) -> i32;
 }
 unsafe extern "C" {
     pub fn date_format(date: *const Date, format: *const char_t) -> *mut String;
@@ -8143,12 +8272,6 @@ unsafe extern "C" {
     pub fn event_result_imp(event: *mut Event, type_: *const char_t) -> *mut ::libc::c_void;
 }
 unsafe extern "C" {
-    pub fn heap_start_mt();
-}
-unsafe extern "C" {
-    pub fn heap_end_mt();
-}
-unsafe extern "C" {
     pub fn heap_verbose(verbose: bool_t);
 }
 unsafe extern "C" {
@@ -8314,6 +8437,50 @@ unsafe extern "C" {
     pub fn keybuf_dump(buffer: *const KeyBuf);
 }
 unsafe extern "C" {
+    pub fn mask_picture(picture: *const char_t, hole: u32) -> *mut Mask;
+}
+unsafe extern "C" {
+    pub fn mask_number(picture: *const char_t) -> *mut Mask;
+}
+unsafe extern "C" {
+    pub fn mask_copy(mask: *const Mask) -> *mut Mask;
+}
+unsafe extern "C" {
+    pub fn mask_destroy(mask: *mut *mut Mask);
+}
+unsafe extern "C" {
+    pub fn mask_editable(mask: *const Mask, text: *const char_t, dest: *mut char_t, size: u32);
+}
+unsafe extern "C" {
+    pub fn mask_filter(
+        mask: *const Mask,
+        text: *const char_t,
+        cpos: u32,
+        ndel: u32,
+        nins: u32,
+        back: bool_t,
+        dest: *mut char_t,
+        size: u32,
+    ) -> u32;
+}
+unsafe extern "C" {
+    pub fn mask_format(mask: *const Mask, text: *const char_t, dest: *mut char_t, size: u32) -> bool_t;
+}
+unsafe extern "C" {
+    pub fn mask_is_number(mask: *const Mask) -> bool_t;
+}
+unsafe extern "C" {
+    pub fn mask_number_value(mask: *const Mask, text: *const char_t, value: *mut real64_t) -> bool_t;
+}
+unsafe extern "C" {
+    pub fn mask_number_format(
+        mask: *const Mask,
+        value: real64_t,
+        dest: *mut char_t,
+        size: u32,
+    ) -> bool_t;
+}
+unsafe extern "C" {
     pub fn respack_destroy(pack: *mut *mut ResPack);
 }
 unsafe extern "C" {
@@ -8323,13 +8490,25 @@ unsafe extern "C" {
     pub fn respack_file(pack: *const ResPack, id: ResId, size: *mut u32) -> *const byte_t;
 }
 unsafe extern "C" {
-    pub fn regex_create(pattern: *const char_t) -> *mut RegEx;
+    pub fn regex_create(
+        pattern: *const char_t,
+        error: *mut rerror_t,
+        errpos: *mut u32,
+    ) -> *mut RegEx;
 }
 unsafe extern "C" {
     pub fn regex_destroy(regex: *mut *mut RegEx);
 }
 unsafe extern "C" {
     pub fn regex_match(regex: *const RegEx, str_: *const char_t) -> bool_t;
+}
+unsafe extern "C" {
+    pub fn regex_search(
+        regex: *const RegEx,
+        str_: *const char_t,
+        pos: *mut u32,
+        len: *mut u32,
+    ) -> bool_t;
 }
 unsafe extern "C" {
     pub fn stm_from_block(data: *const byte_t, size: u32) -> *mut Stream;
@@ -8408,6 +8587,9 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     pub fn stm_token_comments(stm: *mut Stream, active_comments: bool_t);
+}
+unsafe extern "C" {
+    pub fn stm_token_octal(stm: *mut Stream, active_octal: bool_t);
 }
 unsafe extern "C" {
     pub fn stm_state(stm: *const Stream) -> sstate_t;
@@ -9148,7 +9330,20 @@ unsafe extern "C" {
     pub fn btime_to_date(micro: u64, date: *mut Date);
 }
 unsafe extern "C" {
-    pub fn dlib_open(path: *const char_t, libname: *const char_t) -> *mut DLib;
+    pub fn btime_first_wday() -> week_day_t;
+}
+unsafe extern "C" {
+    pub fn btime_month_name(month: month_t, name: *mut char_t, size: u32);
+}
+unsafe extern "C" {
+    pub fn btime_wday_name(wday: week_day_t, name: *mut char_t, size: u32);
+}
+unsafe extern "C" {
+    pub fn dlib_open(
+        path: *const char_t,
+        libname: *const char_t,
+        libvers: *const char_t,
+    ) -> *mut DLib;
 }
 unsafe extern "C" {
     pub fn dlib_close(dlib: *mut *mut DLib);

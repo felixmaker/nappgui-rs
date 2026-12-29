@@ -2,28 +2,29 @@ use nappgui::prelude::*;
 
 static LOREM: &str = "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised in the 1960s with the release of Letraset sheets containing Lorem Ipsum passages, and more recently with desktop publishing software like Aldus PageMaker including versions of Lorem Ipsum.";
 
-fn left_panel() -> ScrollPanel {
+fn left_panel() -> Panel {
     const N: u32 = 32;
-    let panel = ScrollPanel::new(false, true);
+    let panel = Panel::new_scroll(false, true);
     let layout = Layout::new(2, N);
-    let rmargin = panel.scroll_width();
+    let rmargin = 16.0_f32;
 
     for i in 0..N {
-        let label = Label::new(&format!("Value {}", i));
+        let label = Label::new();
+        label.set_text(&format!("Value {}", i));
         let edit = Edit::new();
-        edit.text(&format!("Edit here value {}", i));
-        layout.set(0, i, label);
-        layout.set(1, i, edit);
+        edit.set_text(&format!("Edit here value {}", i));
+        layout.set_control(0, i, label);
+        layout.set_control(1, i, edit);
     }
 
     for i in 0..N - 1 {
-        layout.vertical_margin(i, 3.0);
+        layout.set_vertical_margin(i, 3.0);
     }
 
-    layout.horizontal_margin(0, 5.0);
-    layout.margin4(0.0, rmargin, 0.0, 0.0);
-    layout.horizontal_expand(1);
-    panel.layout(layout);
+    layout.set_horizontal_margin(0, 5.0);
+    layout.set_margin(0.0, rmargin, 0.0, 0.0);
+    layout.set_horizontal_expand(&[1], &[1.0]);
+    panel.add_layout(layout);
 
     panel
 }
@@ -39,16 +40,16 @@ pub fn split_panel() -> Panel {
     let view = View::new();
 
     text.write(LOREM);
-    view.size(400.0, 200.0);
-    text.size(400.0, 200.0);
+    view.set_size(400.0, 200.0);
+    text.set_size(400.0, 200.0);
 
-    split2.view(view, false); // todo 2d draw
-    split2.textview(text, false);
-    split1.panel(panel2);
-    split1.splitview(split2);
+    split2.add_control(&view, false);
+    split2.add_control(&text, false);
+    split1.add_control(&panel2, true);
+    split1.add_control(&split2, true);
 
-    layout.set(0, 0, split1);
-    panel1.layout(layout);
+    layout.set_control(0, 0, split1);
+    panel1.add_layout(layout);
 
     panel1
 }

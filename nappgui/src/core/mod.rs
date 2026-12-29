@@ -1,24 +1,26 @@
+//! Core non-graphical utilities wrapping NAppGUI's `core` library.
+//!
+//! Official docs: <https://nappgui.com/en/core/core.html>.
+
+pub(crate) mod date;
 pub(crate) mod event;
+pub(crate) mod mask;
 pub(crate) mod regex;
 pub(crate) mod respack;
 pub(crate) mod stream;
 pub(crate) mod string;
 
-/// In high-level languages, such as .NET or Javascript, data binding is a technique that allows establishing an automatic
-/// connection between the data of an application and its user interface elements. The NAppGUI DBind module implements and
-/// extends this concept in C language, since it makes it possible to automate certain tasks on the structures and objects
-/// of our application (Figure 1). Thanks to this we will avoid generating redundant code that is problematic to maintain,
-/// providing a general interface for:
-///  - Creation, destruction and copying of objects.
-///  - Comparison of objects.
-///  - Serialization: Reading and writing in streams.
-///  - Import/export in different formats, such as JSON.
-///  - Synchronization with user interfaces.
+/// Data binding (`dbind`) support for registering Rust structs, enums, and aliases
+/// so they can be synchronized with NAppGUI layouts and controls.
+///
+/// Official docs: <https://nappgui.com/en/core/dbind.html>.
 pub(crate) mod dbind;
 
 pub use {
+    date::Date,
     dbind::*,
     event::{Event, NappGUIEventParams},
+    mask::Mask,
     regex::RegEx,
     respack::*,
     stream::Stream,

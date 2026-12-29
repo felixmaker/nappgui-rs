@@ -12,7 +12,9 @@ impl AppHandler for App {
         let panel = Panel::new();
         let layout = Layout::new(1, 3);
         let label = Label::new();
+        label.set_text("Hello, I'm a label.");
         let button = Button::new();
+        button.set_text("Click Me!");
         let text = TextView::new();
 
         layout.set_control(0, 0, label);
@@ -29,15 +31,12 @@ impl AppHandler for App {
         let window = Window::new();
         window.set_panel(panel);
 
-        let button2 = Button::new();
-        button2.set_text("Click Me2!");
-
         button.set_on_click_handler(move |_params| {
             text.write(&format!("Button click {}\n", clicks.borrow()));
             *clicks.borrow_mut() += 1;
 
-            let frame = window.control_frame(button2);
-            
+            let frame = window.control_frame(button);
+
             println!("{:?}", frame.position.x);
             println!("{:?}", frame.position.y);
             println!("{:?}", frame.size.width);

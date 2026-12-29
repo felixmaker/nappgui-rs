@@ -1,6 +1,9 @@
 use crate::gui::*;
 
-/// The control object.
+/// Opaque handle to a generic NAppGUI control (`GuiControl`).
+///
+/// Use the `as_*` methods to downcast to a concrete control type when the underlying
+/// widget matches that type.
 #[repr(transparent)]
 #[derive(Clone, Copy)]
 pub struct Control {
@@ -22,12 +25,12 @@ macro_rules! impl_control {
     ($type:ident, $func:ident, $nappgui_func:ident) => {
         impl crate::gui::AsObject<Control> for $type {
             fn as_object(self) -> Control {
-                unsafe { std::mem::transmute(self) }
+                Control::from_raw(self.as_ptr().cast())
             }
         }
 
         impl Control {
-            #[doc = concat!("Converts the control to a ", stringify!($type))]
+            #[doc = concat!("Downcasts this control to a [`", stringify!($type), "`] (`", stringify!($nappgui_func), "`), returning `None` if it is not of that type.")]
             pub fn $func(&self) -> Option<$type> {
                 let control = unsafe { nappgui_sys::$nappgui_func(self.as_ptr()) };
                 if control.is_null() {
@@ -52,6 +55,7 @@ impl_control!(Progress, as_progress, guicontrol_progress);
 impl_control!(Slider, as_slider, guicontrol_slider);
 impl_control!(SplitView, as_splitview, guicontrol_splitview);
 impl_control!(TableView, as_tableview, guicontrol_tableview);
+impl_control!(DateView, as_dateview, guicontrol_dateview);
 impl_control!(TextView, as_textview, guicontrol_textview);
 impl_control!(UpDown, as_updown, guicontrol_updown);
 impl_control!(View, as_view, guicontrol_view);
@@ -61,11 +65,11 @@ impl_control!(Line, as_line, guicontrol_line);
 impl_control!(Tabs, as_tabs, guicontrol_tabs);
 
 impl Control {
-    /// Assign an application-defined numeric tag (guicontrol_tag).
+    /// Assigns an application-defined numeric tag (`guicontrol_tag`).
     pub fn set_tag(&self, tag: u32) {
         unsafe { nappgui_sys::guicontrol_tag(self.as_ptr(), tag) }
     }
-    /// Read the application-defined tag (guicontrol_get_tag).
+    /// Returns the application-defined numeric tag (`guicontrol_get_tag`).
     pub fn tag(&self) -> u32 {
         unsafe { nappgui_sys::guicontrol_get_tag(self.as_ptr()) }
     }

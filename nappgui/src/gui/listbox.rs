@@ -13,9 +13,10 @@ use crate::{
 };
 
 use nappgui_sys::{
-    listbox_OnDown, listbox_OnSelect, listbox_add_elem, listbox_check, listbox_checkbox, listbox_checked,
-    listbox_clear, listbox_color, listbox_count, listbox_create, listbox_del_elem, listbox_font, listbox_get_image,
-    listbox_get_row_height, listbox_get_selected, listbox_get_text, listbox_multisel, listbox_select, listbox_selected,
+    listbox_OnDown, listbox_OnSelect, listbox_add_elem, listbox_check, listbox_checkbox,
+    listbox_checked, listbox_clear, listbox_color, listbox_count, listbox_create, listbox_del_elem,
+    listbox_font, listbox_get_image, listbox_get_row_height, listbox_get_selected,
+    listbox_get_text, listbox_ins_elem, listbox_multisel, listbox_select, listbox_selected,
     listbox_set_elem, listbox_size, S2Df,
 };
 
@@ -93,6 +94,13 @@ impl ListBox {
         unsafe { listbox_set_elem(self.as_ptr(), index, text.as_ptr(), image) }
     }
 
+    /// Inserts a new element at the given index (`listbox_ins_elem`).
+    pub fn insert_element(&self, index: u32, text: &str, image: Option<&Image>) {
+        let text = CString::new(text).unwrap();
+        let image = image.map(|x| x.as_ptr()).unwrap_or(std::ptr::null_mut());
+        unsafe { listbox_ins_elem(self.as_ptr(), index, text.as_ptr(), image) }
+    }
+
     /// Delete an item from the list.
     pub fn delete_element(&self, index: u32) {
         unsafe { listbox_del_elem(self.as_ptr(), index) }
@@ -155,6 +163,9 @@ impl ListBox {
     /// Returns the text of an element.
     pub fn text(&self, index: u32) -> String {
         let text = unsafe { listbox_get_text(self.as_ptr(), index) };
+        if text.is_null() {
+            return String::new();
+        }
         unsafe { CStr::from_ptr(text).to_string_lossy().into_owned() }
     }
 
